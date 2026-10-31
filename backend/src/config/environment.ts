@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 
 export interface Environment {
   nodeEnv: 'development' | 'test' | 'production';
+  authEnabled: boolean;
   port: number;
   apiPrefix: '/api/v1';
   databaseUrl: string;
@@ -84,6 +85,7 @@ function proxyCidrs(raw: string, production: boolean): string[] {
 export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): Environment {
   const nodeEnv = choice(source, 'NODE_ENV', ['development', 'test', 'production'] as const, 'development');
   const production = nodeEnv === 'production';
+  const authEnabled = choice(source, 'AUTH_ENABLED', ['true', 'false'] as const, 'false') === 'true';
   const databaseUrl = source.DATABASE_URL ?? '';
   if (production && !databaseUrl) throw new Error('Missing DATABASE_URL');
   if (databaseUrl) {
@@ -114,18 +116,20 @@ export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): En
   const apiPrefix = choice(source, 'API_PREFIX', ['/api/v1'] as const, '/api/v1');
   const trustedProxyCidrs = proxyCidrs(source.TRUSTED_PROXY_CIDRS ?? '', production);
   if (production && trustedProxyCidrs.length === 0) throw new Error('Production TRUSTED_PROXY_CIDRS is required');
-  const csrfHmacSecret = secret(source, 'CSRF_HMAC_SECRET', production);
-  const cursorSigningSecret = secret(source, 'CURSOR_SIGNING_SECRET', production);
-  const rateLimitHmacSecret = secret(source, 'RATE_LIMIT_HMAC_SECRET', production);
-  if (production && new Set([csrfHmacSecret, cursorSigningSecret, rateLimitHmacSecret]).size !== 3) {
+  const csrfHmacSecret = secret(source, 'CSRF_HMAC_SECRET', production || authEnabled);
+  const cursorSigningSecret = secret(source, 'CURSOR_SIGNING_SECRET', production || authEnabled);
+  const rateLimitHmacSecret = secret(source, 'RATE_LIMIT_HMAC_SECRET', production || authEnabled);
+  if ((production || authEnabled) && new Set([csrfHmacSecret, cursorSigningSecret, rateLimitHmacSecret]).size !== 3) {
     throw new Error('HMAC secrets must be distinct');
   }
   const emailVerificationEnabled = choice(source, 'EMAIL_VERIFICATION_ENABLED', ['true', 'false'] as const, 'false') === 'true';
+  if (emailVerificationEnabled) throw new Error('Email verification is not yet available');
   const sessionIdleSeconds = integer(source, 'SESSION_IDLE_SECONDS', 1800, 60, 86400);
   const sessionAbsoluteSeconds = integer(source, 'SESSION_ABSOLUTE_SECONDS', 2592000, 3600, 2592000);
   if (sessionIdleSeconds > sessionAbsoluteSeconds) throw new Error('SESSION_IDLE_SECONDS exceeds absolute lifetime');
   return {
     nodeEnv,
+    authEnabled,
     port: integer(source, 'PORT', 3000, 1, 65535),
     apiPrefix,
     databaseUrl,

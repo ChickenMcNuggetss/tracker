@@ -33,6 +33,22 @@ async function errors(value) {
 }
 
 async function run() {
+  const document = require('../openapi/openapi.json');
+  const paths = document.paths;
+  const body = (path, method) => paths[path][method].requestBody.content['application/json'].schema;
+  const response = (path, method, status) => paths[path][method].responses[status].content['application/json'].schema;
+  assert.deepEqual(body('/api/v1/auth/login', 'post').required, ['email', 'password', 'installationId', 'deviceLabel']);
+  assert.deepEqual(body('/api/v1/auth/register', 'post').required, ['email', 'password']);
+  assert.deepEqual(body('/api/v1/auth/password-reset/request', 'post').required, ['email']);
+  assert.deepEqual(body('/api/v1/auth/password-reset/confirm', 'post').required, ['token', 'newPassword']);
+  assert.deepEqual(body('/api/v1/account', 'delete').required, ['currentPassword', 'confirmation']);
+  assert.deepEqual(response('/api/v1/auth/login', 'post', '200').required, ['user', 'session']);
+  assert.deepEqual(response('/api/v1/auth/me', 'get', '200').required, ['user', 'session']);
+  assert.deepEqual(response('/api/v1/auth/csrf', 'get', '200').required, ['csrfToken']);
+  assert.deepEqual(response('/api/v1/auth/session/renew', 'post', '200').required, ['idleExpiresAt', 'absoluteExpiresAt']);
+  assert.deepEqual(response('/api/v1/auth/sessions', 'get', '200').required, ['items', 'nextCursor']);
+  for (const path of ['/api/v1/auth/register', '/api/v1/auth/password-reset/request']) assert.deepEqual(response(path, 'post', '202').required, ['message']);
+  for (const [path, method] of [['/api/v1/auth/logout', 'post'], ['/api/v1/auth/password-reset/confirm', 'post'], ['/api/v1/account', 'delete'], ['/api/v1/auth/sessions/{sessionId}', 'delete']]) assert.ok(paths[path][method].responses['204']);
   assert.equal((await errors(structuredClone(valid))).length, 0);
   for (const [name, change] of Object.entries({
     invalidDate: (x) => { x.mutations[0].entityId = '2024-02-30'; x.mutations[0].payload.dateKey = '2024-02-30'; },

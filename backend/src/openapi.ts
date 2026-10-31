@@ -5,7 +5,7 @@ export function createOpenApiDocument(app: INestApplication) {
   const configuration = new DocumentBuilder()
     .setTitle('Tracker account sync API')
     .setVersion('1.0.0')
-    .setDescription('Stage 1 foundation. Health routes are active; account and sync routes follow in later stages.')
+    .setDescription('Account routes require AUTH_ENABLED; sync routes are planned for a later stage.')
     .addCookieAuth('__Host-tracker-session')
     .build();
   const document = SwaggerModule.createDocument(app, configuration);

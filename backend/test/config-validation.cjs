@@ -34,4 +34,7 @@ for (const [name, changes] of Object.entries({
 })) {
   assert.throws(() => validateEnvironment({ ...valid, ...changes }), undefined, name);
 }
+assert.throws(() => validateEnvironment({ NODE_ENV: 'development', AUTH_ENABLED: 'true' }), /CSRF_HMAC_SECRET/);
+assert.throws(() => validateEnvironment({ NODE_ENV: 'test', AUTH_ENABLED: 'true', CSRF_HMAC_SECRET: 'a'.repeat(32), CURSOR_SIGNING_SECRET: 'b'.repeat(32), RATE_LIMIT_HMAC_SECRET: 'a'.repeat(32) }), /distinct/);
+assert.equal(validateEnvironment({ NODE_ENV: 'development', AUTH_ENABLED: 'true', CSRF_HMAC_SECRET: 'a'.repeat(32), CURSOR_SIGNING_SECRET: 'b'.repeat(32), RATE_LIMIT_HMAC_SECRET: 'c'.repeat(32) }).authEnabled, true);
 process.stdout.write('Production configuration fail-closed checks passed.\n');

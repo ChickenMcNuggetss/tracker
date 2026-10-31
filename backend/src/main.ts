@@ -14,6 +14,7 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
   app.setGlobalPrefix(environment.apiPrefix.slice(1));
   app.use(requestIdMiddleware);
+  app.enableCors({ origin: environment.appOrigin, credentials: true, methods: ['GET', 'POST', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id'] });
   app.use((request: express.Request, response: express.Response, next: express.NextFunction) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
@@ -24,6 +25,10 @@ async function bootstrap(): Promise<void> {
         requestId: (request as express.Request & { requestId: string }).requestId, retryable: false } });
       return;
     }
+    next();
+  });
+  app.use(['/api/v1/auth', '/api/v1/account'], (request: express.Request, response: express.Response, next: express.NextFunction) => {
+    if (!environment.authEnabled) { response.status(404).json({ error: { code: 'NOT_FOUND', message: 'The request could not be processed.', requestId: (request as express.Request & { requestId: string }).requestId, retryable: false } }); return; }
     next();
   });
   app.use('/api/v1/auth', express.json({ limit: '16kb', strict: true, inflate: false }));

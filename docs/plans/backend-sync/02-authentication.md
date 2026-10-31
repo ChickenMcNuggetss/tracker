@@ -8,14 +8,14 @@
 
 ## Tasks
 
-- [ ] Implement registration and sign-in with documented email normalization, Argon2id hashing, bounded password input and generic authentication failures. Duplicate registration returns the same generic response and never overwrites an account.
-- [ ] Implement opaque PostgreSQL-backed sessions. Store verifier hashes; use an HttpOnly, Secure, SameSite=Lax, host-only cookie. Enforce the planned idle/absolute expiry and renewable valid lease. No bearer credentials in localStorage or IndexedDB.
-- [ ] Add pre-auth/session CSRF handling and Origin validation. Replace pre-auth state on login; scope CORS to the configured origin if same-origin deployment is unavailable.
-- [ ] Implement current user, session renewal, sign-out, session listing and individual revocation. Associate an installation UUID with the authenticated account; never treat that UUID as authentication.
-- [ ] Implement password-reset request/confirmation, single-use hashed expiring tokens, mail delivery and atomic password update plus all-session revocation. Delivery is a production dependency.
-- [ ] Implement account deletion with reauthentication, account-scoped cleanup and lock/recheck rules that will also apply to concurrent synchronization.
-- [ ] Add database-backed rate limits and content-free security logging. Every protected repository query must use the principal's user ID rather than a supplied owner field.
-- [ ] Add verification tokens/endpoints when mail readiness allows; otherwise retain the full plan's explicitly deferred email-verification phase. Social login remains outside v1.
+- [x] Implement registration and sign-in with documented email normalization, Argon2id hashing, bounded password input and generic authentication failures. Duplicate registration returns the same generic response and never overwrites an account.
+- [x] Implement opaque PostgreSQL-backed sessions. Store verifier hashes; use an HttpOnly, Secure, SameSite=Lax, host-only cookie. Enforce the planned idle/absolute expiry and renewable valid lease. No bearer credentials in localStorage or IndexedDB.
+- [x] Add pre-auth/session CSRF handling and Origin validation. Replace pre-auth state on login; scope CORS to the configured origin if same-origin deployment is unavailable.
+- [x] Implement current user, session renewal, sign-out, session listing and individual revocation. Associate an installation UUID with the authenticated account; never treat that UUID as authentication.
+- [x] Implement password-reset request/confirmation, single-use hashed expiring tokens, mail delivery and atomic password update plus all-session revocation. Delivery is a production dependency.
+- [x] Implement account deletion with reauthentication, account-scoped cleanup and lock/recheck rules that will also apply to concurrent synchronization.
+- [x] Add database-backed rate limits and content-free security logging. Every protected repository query must use the principal's user ID rather than a supplied owner field.
+- [x] Add verification tokens/endpoints when mail readiness allows; otherwise retain the full plan's explicitly deferred email-verification phase. Social login remains outside v1.
 
 ## Endpoint scope
 
@@ -35,3 +35,5 @@ Proposed paths: `backend/src/auth/`, `backend/src/users/`, `backend/src/devices/
 ## Migration and rollback
 
 Keep account functionality gated until Angular integration and recovery are ready. Revoke sessions if rollback changes credential semantics. Never clear tracker data on expiry/logout. Email verification may be deferred; working password reset may not be omitted from production launch.
+
+Implementation remains gated by `AUTH_ENABLED=false` by default. Email verification is deferred; SMTP delivery must be verified with the deployment mail sink or provider before enabling accounts. See the backend README for setup and test commands.
