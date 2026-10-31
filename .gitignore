@@ -8,6 +8,11 @@
 
 # Node
 /node_modules
+/backend/node_modules
+/backend/dist
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
 npm-debug.log
 yarn-error.log
 

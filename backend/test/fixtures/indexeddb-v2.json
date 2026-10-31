@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "886cc78",
+  "dbName": "TrackerApp",
+  "version": 2,
+  "stores": {
+    "periodDays": "dateKey, [year+month], updatedAt",
+    "cyclePredictions": "id, updatedAt",
+    "cycleSettings": "id, updatedAt",
+    "logEntries": "dateKey, updatedAt",
+    "profileSettings": "id, updatedAt"
+  },
+  "rows": {
+    "periodDays": [{"dateKey":"2024-02-29","year":2024,"month":1,"createdAt":"2024-02-29T12:00:00.000Z","updatedAt":"2024-02-29T12:00:00.000Z"}],
+    "cycleSettings": [{"id":"default","cycleLength":28,"periodLength":5,"updatedAt":"2024-02-29T12:00:00.000Z"}],
+    "logEntries": [{"dateKey":"2024-02-29","flowIntensity":"light","symptoms":["cramps"],"mood":"calm","sexualActivity":false,"vaginalDischarge":false,"notes":"","createdAt":"2024-02-29T12:00:00.000Z","updatedAt":"2024-02-29T12:00:00.000Z"}],
+    "profileSettings": [{"id":"default","language":"en","updatedAt":"2024-02-29T12:00:00.000Z"}],
+    "cyclePredictions": []
+  }
+}

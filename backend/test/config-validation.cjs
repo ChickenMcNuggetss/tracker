@@ -1,0 +1,37 @@
+const assert = require('node:assert/strict');
+const { validateEnvironment } = require('../dist/config/environment');
+
+const valid = {
+  NODE_ENV: 'production',
+  DATABASE_URL: 'postgres://user:password@db.example.test:5432/tracker',
+  APP_ORIGIN: 'https://tracker.example.test',
+  PUBLIC_APP_URL: 'https://tracker.example.test',
+  TRUSTED_PROXY_CIDRS: '10.0.0.0/8',
+  CSRF_HMAC_SECRET: 'a'.repeat(32),
+  CURSOR_SIGNING_SECRET: 'b'.repeat(32),
+  RATE_LIMIT_HMAC_SECRET: 'c'.repeat(32),
+  MAIL_TRANSPORT: 'smtp',
+  SMTP_HOST: 'mail.example.test',
+  SMTP_USER: 'user',
+  SMTP_PASSWORD: 'test-secret',
+  MAIL_FROM: 'tracker@example.test',
+};
+
+assert.equal(validateEnvironment(valid).nodeEnv, 'production');
+for (const [name, changes] of Object.entries({
+  missingDb: { DATABASE_URL: '' },
+  disabledTls: { DATABASE_URL: valid.DATABASE_URL + '?sslmode=disable' },
+  noVerification: { DATABASE_URL: valid.DATABASE_URL + '?sslmode=no-verify' },
+  sslOverride: { DATABASE_URL: valid.DATABASE_URL + '?ssl=0' },
+  encodedTlsOption: { DATABASE_URL: valid.DATABASE_URL + '?%73slmode=disable' },
+  insecureOrigin: { APP_ORIGIN: 'http://tracker.example.test' },
+  broadProxy: { TRUSTED_PROXY_CIDRS: '0.0.0.0/0' },
+  noMail: { MAIL_TRANSPORT: 'disabled' },
+  weakSecret: { CSRF_HMAC_SECRET: 'short' },
+  reusedSecret: { RATE_LIMIT_HMAC_SECRET: 'b'.repeat(32) },
+  invalidLimit: { SYNC_MAX_MUTATIONS: '101' },
+  invalidLease: { SESSION_IDLE_SECONDS: '2592001' },
+})) {
+  assert.throws(() => validateEnvironment({ ...valid, ...changes }), undefined, name);
+}
+process.stdout.write('Production configuration fail-closed checks passed.\n');

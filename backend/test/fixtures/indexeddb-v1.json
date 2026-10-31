@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "12af5c5",
+  "dbName": "tracker-db",
+  "version": 1,
+  "stores": {
+    "periodDays": "dateKey, [year+month], updatedAt",
+    "cycleSettings": "id, updatedAt"
+  },
+  "rows": {
+    "periodDays": [{"dateKey":"2024-02-29","year":2024,"month":1,"createdAt":"2024-02-29T12:00:00.000Z","updatedAt":"2024-02-29T12:00:00.000Z","source":"manual"}],
+    "cycleSettings": [{"id":"default","cycleLength":28,"periodLength":5,"updatedAt":"2024-02-29T12:00:00.000Z"}]
+  }
+}

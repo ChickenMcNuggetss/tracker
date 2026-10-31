@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "56aead9",
+  "dbName": "TrackerApp",
+  "version": 3,
+  "stores": {
+    "periodDays": "dateKey, [year+month], updatedAt",
+    "cyclePredictions": "id, updatedAt",
+    "cycleSettings": "id, updatedAt",
+    "logEntries": "dateKey, updatedAt",
+    "profileSettings": "id, updatedAt",
+    "syncMetadata": "id, updatedAt",
+    "syncEntities": "entityKey, kind, entityId, updatedAt, datasetVersion, deletedAt",
+    "syncChanges": "changeId, kind, entityId, updatedAt, status, datasetVersion",
+    "syncTombstones": "tombstoneId, kind, entityId, deletedAt, updatedAt",
+    "syncConflicts": "conflictId, kind, entityId, resolvedAt"
+  },
+  "rows": {
+    "periodDays": [], "cyclePredictions": [], "cycleSettings": [], "logEntries": [], "profileSettings": [],
+    "syncMetadata": [], "syncEntities": [], "syncChanges": [], "syncTombstones": [],
+    "syncConflicts": [{"conflictId":"synthetic-conflict","kind":"periodDay","entityId":"2024-02-29","localChangeId":"synthetic-local","remoteChangeId":"synthetic-remote","resolvedChangeId":"synthetic-local","reason":"concurrent edit","resolvedAt":"2024-03-01T00:00:00.000Z"}]
+  }
+}
