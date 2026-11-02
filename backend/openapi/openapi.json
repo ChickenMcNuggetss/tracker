@@ -711,6 +711,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Password reset is unavailable when mail is disabled."
           }
         },
         "tags": [
@@ -762,6 +765,9 @@
         "responses": {
           "204": {
             "description": "Password changed and all sessions revoked."
+          },
+          "404": {
+            "description": "Password reset is unavailable when mail is disabled."
           }
         },
         "tags": [

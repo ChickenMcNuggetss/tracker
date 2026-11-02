@@ -1,0 +1,32 @@
+<section class="recovery" aria-labelledby="recovery-title">
+  <h2 id="recovery-title">{{ 'Recovery.Title' | translate }}</h2>
+  <p>{{ 'Recovery.Description' | translate }}</p>
+  <button type="button" [disabled]="busy()" (click)="exportBackup()">{{ 'Recovery.Export' | translate }}</button>
+  <label class="file-field" for="recovery-file">{{ 'Recovery.Choose' | translate }}</label>
+  <input id="recovery-file" type="file" accept="application/json,.json" [disabled]="busy()" (change)="selectFile($event)" />
+  @if (preview(); as result) {
+    <div class="preview" aria-labelledby="recovery-preview-title">
+      <h3 id="recovery-preview-title">{{ 'Recovery.Preview' | translate }}</h3>
+      <p>{{ 'Recovery.PreviewDescription' | translate }}</p>
+      <table>
+        <thead><tr><th scope="col">{{ 'Recovery.Data' | translate }}</th><th scope="col">{{ 'Recovery.InBackup' | translate }}</th><th scope="col">{{ 'Recovery.Additions' | translate }}</th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.key) {
+            <tr><th scope="row">{{ ('Recovery.Tables.' + row.key) | translate }}</th><td>{{ row.count }}</td><td>{{ row.additions }}</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (result.conflicts.length) {
+        <p>{{ 'Recovery.Conflicts' | translate: { count: result.conflicts.length } }}</p>
+      }
+      @if (!result.canRestore) { <p>{{ 'Recovery.RestoreUnavailable' | translate }}</p> }
+      @if (!result.canMerge) { <p>{{ 'Recovery.MergeUnavailable' | translate }}</p> }
+      <div class="actions">
+        <button type="button" [disabled]="busy() || !result.canRestore" (click)="apply('restore')">{{ 'Recovery.Restore' | translate }}</button>
+        <button type="button" [disabled]="busy() || !result.canMerge" (click)="apply('merge')">{{ 'Recovery.Merge' | translate }}</button>
+      </div>
+    </div>
+  }
+  <p #statusMessage role="status" aria-live="polite" tabindex="-1">{{ message() | translate }}</p>
+  @if (error()) { <p role="alert">{{ error() | translate }}</p> }
+</section>

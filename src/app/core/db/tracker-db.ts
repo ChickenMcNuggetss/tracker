@@ -1,8 +1,8 @@
 import { PredictionResult } from 'cyclia';
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 
-export const TRACKER_DB_NAME = 'tracker-db';
-export const TRACKER_DB_VERSION = 4;
+export const TRACKER_DB_NAME = 'TrackerApp';
+export const TRACKER_DB_VERSION = 5;
 
 export interface PeriodDayRecord {
   dateKey: string;
@@ -89,6 +89,45 @@ export interface SyncChangeRecord {
   attempts: number;
   lastAttemptAt: string | null;
   acknowledgedAt: string | null;
+  lastError?: string | null;
+}
+
+export type ServerEntityKind = 'periodDay' | 'cycleSettings' | 'logEntry';
+export interface AccountBindingRecord {
+  id: 'binding'; userId: string | null; installationId: string; workspaceId: string;
+  transportMode: 'local' | 'peer' | 'https'; schemaVersion: number;
+  pendingLogout: boolean; localSequence: number;
+}
+export interface ServerSyncStateRecord {
+  userId: string; epoch: string | null; cursor: string; targetRevision: string | null;
+  lastSuccessfulSyncAt: string | null; bootstrapState: string; leaseOwner?: string; leaseExpiresAt?: string;
+}
+export interface ServerEntityRecord {
+  userId: string; kind: ServerEntityKind; entityId: string; revision: string;
+  deletedAt: string | null; payload: unknown | null;
+}
+export interface ServerOutboxRecord {
+  mutationId: string; workspaceId: string; userId: string | null; kind: ServerEntityKind;
+  entityId: string; operation: 'upsert' | 'delete'; expectedRevision: string | null;
+  payload: unknown | null; predecessorMutationId: string | null; localSequence: number;
+  importId: string | null; itemId: string | null;
+  status: 'draft' | 'pending' | 'sending' | 'acknowledged' | 'conflict' | 'rejected';
+  attempts: number; nextAttemptAt: string | null; lastErrorCode: string | null;
+  lastErrorFields: string[]; acknowledgedRevision: string | null;
+}
+export interface ServerConflictRecord {
+  conflictId: string; userId: string; workspaceId: string; mutationId: string;
+  kind: ServerEntityKind; entityId: string; baseRevision: string | null; basePayload: unknown;
+  localCandidate: unknown; serverCandidate: unknown; serverRevision: string; serverDeletedAt: string | null;
+  status: 'unresolved' | 'resolved'; createdAt: string; resolvedAt: string | null; resolutionMutationId: string | null;
+}
+export interface LocalImportRecord {
+  importId: string; workspaceId: string; userId: string | null; manifestHash: string; count: number;
+  state: string; progress: number; sourceVersion: number; exportedBackupAt: string | null; completedAt: string | null;
+}
+export interface LocalImportItemRecord {
+  importId: string; itemId: string; kind: ServerEntityKind; entityId: string; operation: 'upsert' | 'delete';
+  payload: unknown | null; validation: string; mutationId: string; status: string; acknowledgedRevision: string | null;
 }
 
 export interface SyncTombstoneRecord {
@@ -115,7 +154,7 @@ export interface SyncConflictRecord {
   resolvedAt: string;
 }
 
-const db = new Dexie('TrackerApp') as Dexie & {
+const db = new Dexie(TRACKER_DB_NAME) as Dexie & {
   periodDays: EntityTable<PeriodDayRecord, 'dateKey'>;
   cyclePredictions: EntityTable<CyclePredictionType, 'id'>;
   cycleSettings: EntityTable<CycleSettingsRecord, 'id'>;
@@ -126,9 +165,16 @@ const db = new Dexie('TrackerApp') as Dexie & {
   syncChanges: EntityTable<SyncChangeRecord, 'changeId'>;
   syncTombstones: EntityTable<SyncTombstoneRecord, 'tombstoneId'>;
   syncConflicts: EntityTable<SyncConflictRecord, 'conflictId'>;
+  accountBinding: EntityTable<AccountBindingRecord, 'id'>;
+  serverSyncState: EntityTable<ServerSyncStateRecord, 'userId'>;
+  serverEntities: Table<ServerEntityRecord, [string, ServerEntityKind, string]>;
+  serverOutbox: EntityTable<ServerOutboxRecord, 'mutationId'>;
+  serverConflicts: EntityTable<ServerConflictRecord, 'conflictId'>;
+  localImports: EntityTable<LocalImportRecord, 'importId'>;
+  localImportItems: Table<LocalImportItemRecord, [string, string]>;
 };
 
-db.version(TRACKER_DB_VERSION).stores({
+db.version(4).stores({
   periodDays: 'dateKey, [year+month], updatedAt',
   cyclePredictions: 'id, updatedAt',
   cycleSettings: 'id, updatedAt',
@@ -148,6 +194,16 @@ db.version(TRACKER_DB_VERSION).stores({
     conflict.remotePayload ??= '';
     conflict.resolvedChangeId ??= null;
   });
+});
+
+db.version(TRACKER_DB_VERSION).stores({
+  accountBinding: 'id',
+  serverSyncState: 'userId',
+  serverEntities: '[userId+kind+entityId], revision',
+  serverOutbox: 'mutationId, [userId+status], [kind+entityId], localSequence',
+  serverConflicts: 'conflictId, [userId+status]',
+  localImports: 'importId',
+  localImportItems: '[importId+itemId], [importId+status]',
 });
 
 export { db };

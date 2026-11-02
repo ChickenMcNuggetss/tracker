@@ -1,0 +1,332 @@
+{
+  "format": "tracker-backup",
+  "version": 1,
+  "database": "TrackerApp",
+  "schemaVersion": 5,
+  "exportedAt": "2026-11-02T19:47:15.525Z",
+  "tables": {
+    "periodDays": [],
+    "cyclePredictions": [],
+    "cycleSettings": [
+      {
+        "id": "default",
+        "cycleLength": 30,
+        "periodLength": 5,
+        "updatedAt": "2026-11-02T19:46:13.975Z"
+      }
+    ],
+    "logEntries": [
+      {
+        "dateKey": "2026-10-15",
+        "flowIntensity": "light",
+        "symptoms": [
+          "cramps"
+        ],
+        "mood": "calm",
+        "sexualActivity": false,
+        "vaginalDischarge": false,
+        "notes": "Synthetic local candidate",
+        "createdAt": "2026-10-15T12:00:00.000Z",
+        "updatedAt": "2026-10-15T12:00:00.000Z"
+      },
+      {
+        "dateKey": "2026-11-02",
+        "flowIntensity": "none",
+        "symptoms": [
+          "cramps"
+        ],
+        "mood": "calm",
+        "sexualActivity": false,
+        "vaginalDischarge": false,
+        "notes": "Synthetic offline PWA entry",
+        "createdAt": "2026-11-02T19:45:49.856Z",
+        "updatedAt": "2026-11-02T19:45:49.856Z"
+      }
+    ],
+    "profileSettings": [
+      {
+        "id": "default",
+        "language": "ru",
+        "theme": "light",
+        "updatedAt": "2026-11-02T19:46:33.365Z"
+      }
+    ],
+    "syncMetadata": [
+      {
+        "id": "sync",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "datasetVersion": 4,
+        "lastSyncedAt": null,
+        "protocolVersion": 3,
+        "updatedAt": "2026-11-02T19:46:13.980Z"
+      }
+    ],
+    "syncEntities": [
+      {
+        "entityKey": "cycleSettings:default",
+        "entityId": "default",
+        "kind": "cycleSettings",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 2,
+        "datasetVersion": 4,
+        "updatedAt": "2026-11-02T19:46:13.980Z",
+        "deletedAt": null,
+        "payload": "{\"id\":\"default\",\"cycleLength\":30,\"periodLength\":5,\"updatedAt\":\"2026-11-02T19:46:13.975Z\"}"
+      },
+      {
+        "entityKey": "logEntry:2026-10-15",
+        "entityId": "2026-10-15",
+        "kind": "logEntry",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 1,
+        "datasetVersion": 1,
+        "updatedAt": "2026-11-02T19:33:53.772Z",
+        "deletedAt": null,
+        "payload": "{\"dateKey\":\"2026-10-15\",\"flowIntensity\":\"light\",\"symptoms\":[\"cramps\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic local candidate\",\"createdAt\":\"2026-10-15T12:00:00.000Z\",\"updatedAt\":\"2026-10-15T12:00:00.000Z\"}"
+      },
+      {
+        "entityKey": "logEntry:2026-11-02",
+        "entityId": "2026-11-02",
+        "kind": "logEntry",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 1,
+        "datasetVersion": 3,
+        "updatedAt": "2026-11-02T19:45:49.863Z",
+        "deletedAt": null,
+        "payload": "{\"dateKey\":\"2026-11-02\",\"flowIntensity\":\"none\",\"symptoms\":[\"cramps\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic offline PWA entry\",\"createdAt\":\"2026-11-02T19:45:49.856Z\",\"updatedAt\":\"2026-11-02T19:45:49.856Z\"}"
+      }
+    ],
+    "syncChanges": [
+      {
+        "changeId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:cycleSettings:default:2026-11-02T19:34:07.412Z",
+        "kind": "cycleSettings",
+        "entityId": "default",
+        "operation": "upsert",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 1,
+        "datasetVersion": 2,
+        "createdAt": "2026-11-02T19:34:07.412Z",
+        "updatedAt": "2026-11-02T19:34:07.412Z",
+        "payload": "{\"id\":\"default\",\"cycleLength\":28,\"periodLength\":5,\"updatedAt\":\"2026-11-02T19:34:07.408Z\"}",
+        "status": "pending",
+        "attempts": 0,
+        "lastAttemptAt": null,
+        "acknowledgedAt": null
+      },
+      {
+        "changeId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:cycleSettings:default:2026-11-02T19:46:13.980Z",
+        "kind": "cycleSettings",
+        "entityId": "default",
+        "operation": "upsert",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 2,
+        "datasetVersion": 4,
+        "createdAt": "2026-11-02T19:46:13.980Z",
+        "updatedAt": "2026-11-02T19:46:13.980Z",
+        "payload": "{\"id\":\"default\",\"cycleLength\":30,\"periodLength\":5,\"updatedAt\":\"2026-11-02T19:46:13.975Z\"}",
+        "status": "pending",
+        "attempts": 0,
+        "lastAttemptAt": null,
+        "acknowledgedAt": null
+      },
+      {
+        "changeId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:logEntry:2026-10-15:2026-11-02T19:33:53.772Z",
+        "kind": "logEntry",
+        "entityId": "2026-10-15",
+        "operation": "upsert",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 1,
+        "datasetVersion": 1,
+        "createdAt": "2026-11-02T19:33:53.772Z",
+        "updatedAt": "2026-11-02T19:33:53.772Z",
+        "payload": "{\"dateKey\":\"2026-10-15\",\"flowIntensity\":\"light\",\"symptoms\":[\"cramps\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic local candidate\",\"createdAt\":\"2026-10-15T12:00:00.000Z\",\"updatedAt\":\"2026-10-15T12:00:00.000Z\"}",
+        "status": "pending",
+        "attempts": 0,
+        "lastAttemptAt": null,
+        "acknowledgedAt": null
+      },
+      {
+        "changeId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:logEntry:2026-11-02:2026-11-02T19:45:49.863Z",
+        "kind": "logEntry",
+        "entityId": "2026-11-02",
+        "operation": "upsert",
+        "deviceId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721",
+        "entityVersion": 1,
+        "datasetVersion": 3,
+        "createdAt": "2026-11-02T19:45:49.863Z",
+        "updatedAt": "2026-11-02T19:45:49.863Z",
+        "payload": "{\"dateKey\":\"2026-11-02\",\"flowIntensity\":\"none\",\"symptoms\":[\"cramps\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic offline PWA entry\",\"createdAt\":\"2026-11-02T19:45:49.856Z\",\"updatedAt\":\"2026-11-02T19:45:49.856Z\"}",
+        "status": "pending",
+        "attempts": 0,
+        "lastAttemptAt": null,
+        "acknowledgedAt": null
+      },
+      {
+        "changeId": "synthetic-remote-change",
+        "kind": "logEntry",
+        "entityId": "2026-10-15",
+        "operation": "upsert",
+        "deviceId": "synthetic-remote-device",
+        "entityVersion": 1,
+        "datasetVersion": 1,
+        "createdAt": "2026-11-02T19:33:53.772Z",
+        "updatedAt": "2026-11-02T19:33:53.772Z",
+        "payload": "{\"dateKey\":\"2026-10-15\",\"flowIntensity\":\"heavy\",\"symptoms\":[\"headache\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic remote candidate\",\"createdAt\":\"2026-10-15T12:00:00.000Z\",\"updatedAt\":\"2026-10-15T12:00:00.000Z\"}",
+        "status": "acked",
+        "attempts": 1,
+        "lastAttemptAt": "2026-11-02T19:33:53.776Z",
+        "acknowledgedAt": "2026-11-02T19:33:53.776Z"
+      }
+    ],
+    "syncTombstones": [],
+    "syncConflicts": [
+      {
+        "conflictId": "logEntry:2026-10-15:2026-11-02T19:33:53.776Z",
+        "kind": "logEntry",
+        "entityId": "2026-10-15",
+        "localChangeId": "device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:logEntry:2026-10-15:2026-11-02T19:33:53.772Z",
+        "remoteChangeId": "synthetic-remote-change",
+        "localPayload": "{\"changeId\":\"device-ed92c35d-bdd3-41f8-ba34-4af7e741f721:logEntry:2026-10-15:2026-11-02T19:33:53.772Z\",\"kind\":\"logEntry\",\"entityId\":\"2026-10-15\",\"operation\":\"upsert\",\"deviceId\":\"device-ed92c35d-bdd3-41f8-ba34-4af7e741f721\",\"entityVersion\":1,\"datasetVersion\":1,\"createdAt\":\"2026-11-02T19:33:53.772Z\",\"updatedAt\":\"2026-11-02T19:33:53.772Z\",\"payload\":{\"dateKey\":\"2026-10-15\",\"flowIntensity\":\"light\",\"symptoms\":[\"cramps\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic local candidate\",\"createdAt\":\"2026-10-15T12:00:00.000Z\",\"updatedAt\":\"2026-10-15T12:00:00.000Z\"}}",
+        "remotePayload": "{\"changeId\":\"synthetic-remote-change\",\"kind\":\"logEntry\",\"entityId\":\"2026-10-15\",\"operation\":\"upsert\",\"deviceId\":\"synthetic-remote-device\",\"entityVersion\":1,\"datasetVersion\":1,\"createdAt\":\"2026-11-02T19:33:53.772Z\",\"updatedAt\":\"2026-11-02T19:33:53.772Z\",\"payload\":{\"dateKey\":\"2026-10-15\",\"flowIntensity\":\"heavy\",\"symptoms\":[\"headache\"],\"mood\":\"calm\",\"sexualActivity\":false,\"vaginalDischarge\":false,\"notes\":\"Synthetic remote candidate\",\"createdAt\":\"2026-10-15T12:00:00.000Z\",\"updatedAt\":\"2026-10-15T12:00:00.000Z\"}}",
+        "resolution": "unresolved",
+        "resolvedChangeId": null,
+        "reason": "manual-review-required",
+        "resolvedAt": "2026-11-02T19:33:53.776Z"
+      }
+    ],
+    "accountBinding": [
+      {
+        "id": "binding",
+        "userId": null,
+        "installationId": "81016535-3953-4e17-9181-a91d4c637913",
+        "workspaceId": "d482d08c-bf64-41e9-95ea-b20a36f63e48",
+        "transportMode": "local",
+        "schemaVersion": 5,
+        "pendingLogout": false,
+        "localSequence": 4
+      }
+    ],
+    "serverSyncState": [],
+    "serverEntities": [],
+    "serverOutbox": [
+      {
+        "mutationId": "2092184b-ec48-4014-a957-8bc9446194ae",
+        "workspaceId": "d482d08c-bf64-41e9-95ea-b20a36f63e48",
+        "userId": null,
+        "kind": "logEntry",
+        "entityId": "2026-11-02",
+        "operation": "upsert",
+        "payload": {
+          "dateKey": "2026-11-02",
+          "flowIntensity": "none",
+          "symptoms": [
+            "cramps"
+          ],
+          "mood": "calm",
+          "sexualActivity": false,
+          "vaginalDischarge": false,
+          "notes": "Synthetic offline PWA entry",
+          "createdAt": "2026-11-02T19:45:49.856Z",
+          "updatedAt": "2026-11-02T19:45:49.856Z"
+        },
+        "expectedRevision": null,
+        "predecessorMutationId": null,
+        "localSequence": 3,
+        "importId": null,
+        "itemId": null,
+        "status": "pending",
+        "attempts": 0,
+        "nextAttemptAt": null,
+        "lastErrorCode": null,
+        "lastErrorFields": [],
+        "acknowledgedRevision": null
+      },
+      {
+        "mutationId": "a47d897c-a899-49a8-b13d-c4c77379f01c",
+        "workspaceId": "d482d08c-bf64-41e9-95ea-b20a36f63e48",
+        "userId": null,
+        "kind": "logEntry",
+        "entityId": "2026-10-15",
+        "operation": "upsert",
+        "payload": {
+          "dateKey": "2026-10-15",
+          "flowIntensity": "light",
+          "symptoms": [
+            "cramps"
+          ],
+          "mood": "calm",
+          "sexualActivity": false,
+          "vaginalDischarge": false,
+          "notes": "Synthetic local candidate",
+          "createdAt": "2026-10-15T12:00:00.000Z",
+          "updatedAt": "2026-10-15T12:00:00.000Z"
+        },
+        "expectedRevision": null,
+        "predecessorMutationId": null,
+        "localSequence": 1,
+        "importId": null,
+        "itemId": null,
+        "status": "pending",
+        "attempts": 0,
+        "nextAttemptAt": null,
+        "lastErrorCode": null,
+        "lastErrorFields": [],
+        "acknowledgedRevision": null
+      },
+      {
+        "mutationId": "afe89f41-034d-4df8-8c09-43e22466e098",
+        "workspaceId": "d482d08c-bf64-41e9-95ea-b20a36f63e48",
+        "userId": null,
+        "kind": "cycleSettings",
+        "entityId": "default",
+        "operation": "upsert",
+        "payload": {
+          "id": "default",
+          "cycleLength": 28,
+          "periodLength": 5,
+          "updatedAt": "2026-11-02T19:34:07.408Z"
+        },
+        "expectedRevision": null,
+        "predecessorMutationId": null,
+        "localSequence": 2,
+        "importId": null,
+        "itemId": null,
+        "status": "pending",
+        "attempts": 0,
+        "nextAttemptAt": null,
+        "lastErrorCode": null,
+        "lastErrorFields": [],
+        "acknowledgedRevision": null
+      },
+      {
+        "mutationId": "f410a5c1-85b1-41f2-9491-a1860dc5d3b8",
+        "workspaceId": "d482d08c-bf64-41e9-95ea-b20a36f63e48",
+        "userId": null,
+        "kind": "cycleSettings",
+        "entityId": "default",
+        "operation": "upsert",
+        "payload": {
+          "id": "default",
+          "cycleLength": 30,
+          "periodLength": 5,
+          "updatedAt": "2026-11-02T19:46:13.975Z"
+        },
+        "expectedRevision": null,
+        "predecessorMutationId": "afe89f41-034d-4df8-8c09-43e22466e098",
+        "localSequence": 4,
+        "importId": null,
+        "itemId": null,
+        "status": "draft",
+        "attempts": 0,
+        "nextAttemptAt": null,
+        "lastErrorCode": null,
+        "lastErrorFields": [],
+        "acknowledgedRevision": null
+      }
+    ],
+    "serverConflicts": [],
+    "localImports": [],
+    "localImportItems": []
+  },
+  "checksum": "d384ec882f95bc4e977d4e755c79e96cebcaad30eac3b3edf27d93bcbd10b9aa"
+}

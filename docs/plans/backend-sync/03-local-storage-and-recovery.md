@@ -24,6 +24,12 @@ Existing: `src/app/core/db/tracker-db.ts`, `src/app/core/sync/sync-storage.servi
 
 ## Verification and completion
 
+**Latest verification: incomplete (updated 2026-11-02).** The [detailed report](stage-3-verification-2026-11-01.md) records a P2P-service-generated conflict restored and displayed after reload with all 17 tables equal; a corrupt-file rejection also preserved all tables. Actual Chrome tabs confirmed blocked-notice clearance after the old connection closed. An installed Chrome PWA was closed and reopened twice with the local server stopped, preserving edits, preferences and the queue; the computer's network was not fully disconnected. Phone, full offline, full accessibility and screen-reader checks remain open. The owner considers the note-length restriction non-blocking.
+
+**Status: incomplete (2026-11-01).** Browser checks on an isolated origin exercised the v2 and v3 `TrackerApp` fixtures, a synthetic v3 tombstone, recovery across reload, aborted transactions, and a blocked upgrade. A Chrome-installed production app upgraded from v4 to v5 and retained its settings. Quota errors were injected into real IndexedDB transactions; physical exhaustion is optional stress testing. The developer confirmed that the separate v1 `tracker-db` database contains only local test data. It is unsupported development history; implementing its recovery path is not a Stage 3 completion requirement. Preserve the existing local database and fixture without automatic deletion or migration. The developer requested skipping AXE; its onboarding landmark findings remain documented in AGENTS.md. Do not mark this stage complete until the required checks pass.
+
+**Recovery scope:** export includes the current database and empty-workspace restore is supported. Merge requires the same workspace identity and refuses conflicting records; cross-workspace and account imports require the reviewed import flow. Outbox coalescing is deferred.
+
 - Unit/service tests use the repository's mocked `db`/`liveQuery` approach and wait for signal emissions. Verify failure handling and that pulled rows do not enqueue themselves.
 - Manually open supported historical IndexedDB fixtures, upgrade them and confirm records, tombstones and conflict candidates remain recoverable.
 - Manually verify offline edits/reload, export→validated restore, blocked old-tab upgrade and visible quota/write failures.

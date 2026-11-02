@@ -17,6 +17,7 @@
     "test:postgres": "NODE_ENV=test tsx test/postgres-integration.ts",
     "config:check": "npm run build && node -e \"require('./dist/config/environment').validateEnvironment(); process.stdout.write('Configuration valid\\n')\"",
     "test:config": "npm run build && node test/config-validation.cjs",
+    "test:mail-disabled": "npm run build && node test/mail-disabled.cjs",
     "test:contracts": "npm run build && node test/contracts-validation.cjs",
     "test:readiness": "npm run build && node test/readiness.cjs",
     "test:auth": "npm run build && node test/auth-integration.cjs"
@@ -42,6 +43,7 @@
     "@types/node": "24.5.2",
     "@types/nodemailer": "7.0.4",
     "openapi-typescript": "7.13.0",
+    "smtp-server": "3.21.3",
     "tsx": "4.20.5",
     "typescript": "5.9.2"
   }

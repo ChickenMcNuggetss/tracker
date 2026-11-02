@@ -4,6 +4,7 @@ import { SyncStorageService } from './sync-storage.service';
 import { SyncConnectionService } from './sync-connection.service';
 import type { SyncStatus } from './sync-protocol';
 import { environment } from '../../../environments/environment';
+import { AccountBindingService } from '../db/account-binding.service';
 
 export const PEER_ID_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?$/;
 const CONNECTION_TIMEOUT_MS = 15_000;
@@ -17,6 +18,7 @@ interface PendingSyncConnection {
 @Service()
 export class PeerSyncService {
   private readonly storage = inject(SyncStorageService);
+  private readonly binding = inject(AccountBindingService);
   private readonly connectionService = inject(SyncConnectionService);
 
   readonly peerId = signal<string | null>(null);
@@ -47,6 +49,7 @@ export class PeerSyncService {
   }
 
   async start(): Promise<void> {
+    await this.binding.assertPeerAllowed();
     if (this.peer) {
       return;
     }

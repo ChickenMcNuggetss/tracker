@@ -4,17 +4,17 @@
 
 **Depends on:** stages 1–5. This is the first production account-sync release gate.
 
-**Reference:** [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 12–16.
+**Reference:** [MVP launch plan](../mvp-launch-status.md) controls scope, operational targets and the release gate. The [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 12–16, supplies compatible implementation detail; historical recovery/retention defaults are superseded.
 
 ## Tasks
 
-- [ ] Deploy one NestJS application and PostgreSQL behind HTTPS, preferably through the app's origin. Route `/api/**` before SPA fallback; configure trusted proxy hops, cookie/CORS/CSRF rules, security headers, connection pools and request limits.
+- [ ] Prove the chosen free deployment can connect to PostgreSQL and start in production with `MAIL_TRANSPORT=disabled` and no SMTP credentials before full integration. Deploy one NestJS application and PostgreSQL behind HTTPS through the app's origin. Route `/api/**` before SPA fallback; configure trusted proxy hops, cookie/CORS/CSRF rules, security headers, connection pools and request limits. Verify independent client IP limits, forged forwarding headers and direct API access.
 - [ ] Provision secrets outside source control, validate required environment values and disable sensitive body/SQL-parameter logging. Expose minimal liveness/readiness and support graceful shutdown.
-- [ ] Verify API DNS/TLS/HTTPS and transactional mail from target networks, including Russia. Do not equate HTTPS transport with guaranteed regional reachability.
-- [ ] Run reviewed migrations as a controlled deployment step. Establish encrypted backups/PITR, the planned retention policy and a restore runbook. Verify session invalidation and sync epoch rotation after restore.
-- [ ] Verify account deletion across all owned records and a restricted deletion ledger that prevents restoration of deleted accounts from backups. Explain local-device and backup-retention limits accurately.
-- [ ] Monitor request latency, failure/retry rates, conflicts, import counts and storage growth without health content, passwords, tokens or raw identifying metric labels.
-- [ ] Confirm actual password-reset delivery, accessibility, supported client/schema behavior and recovery export. Launch a small opt-in pilot with a switch that pauses HTTP sync without disabling local edits.
+- [ ] Verify API DNS/TLS/HTTPS from target networks, including Russia. Mail provisioning and delivery checks are deferred. Do not equate HTTPS transport with guaranteed regional reachability.
+- [ ] Run reviewed migrations as a controlled deployment step. Implement encrypted daily off-database backups with seven-day retention and pre-migration copies. Verify the pilot targets of at most 24 hours of server data loss and recovery within two days; PITR is not mandatory. Record scheduler, storage, commands, failure notification and operator. Verify session invalidation and sync epoch rotation after restore.
+- [ ] Verify account deletion across all owned records and a restricted deletion ledger stored outside the database being restored. Require durable ledger recording before acknowledging deletion, and verify retry after failure. Replay the ledger before exposing restored data. Explain local-device and backup-retention limits accurately.
+- [ ] Use provider dashboards and content-free logs to observe failures and storage growth; do not build a separate monitoring platform. Configure quota alerts, pilot account/storage limits, zero-spend billing controls and an operator-owned pause for registration/sync writes. Never log health content, passwords, tokens or raw identifying metric labels.
+- [ ] Confirm reset endpoints return 404 without token or mail side effects while mail is disabled, and UI explains that password recovery is unavailable. Confirm accessibility, supported client/schema behavior and tracker-data recovery export. Launch a small opt-in pilot with a switch that pauses HTTP sync without disabling local edits.
 - [ ] Record completed stage results and operator runbooks. Keep unresolved baseline problems visible rather than claiming unrun checks passed.
 
 ## Likely files/modules
@@ -26,13 +26,13 @@ Deployment/proxy configuration, `backend/.env.example`, operations/runbook docum
 Run focused frontend/backend unit tests, real PostgreSQL integration tests, TypeScript checks and production builds. Follow AGENTS.md for failures. Manually verify accessibility and these six acceptance cases:
 
 1. Existing offline data survives registration/import and appears on a second device.
-2. Offline edits persist through reload and reach another device after reconnecting.
+2. Offline edits persist through reload and reach another device after reconnecting with a valid session; an expired session requests sign-in without losing edits.
 3. Interrupted import/push/pull retries without duplicates, skipped records or data loss.
 4. Concurrent edits and delete/update races follow the documented review policy.
 5. Changing request IDs cannot expose or alter another user's records.
 6. Backend unavailability leaves cached-app local CRUD usable.
 
-Also perform deployment smoke checks, a backup restore rehearsal, old-client upgrade checks and privacy-log inspection. Automated E2E infrastructure is excluded.
+Also perform deployment smoke checks, a backup restore rehearsal including a deleted account, old-client upgrade checks and privacy-log inspection. Use the launch plan's supported browser/PWA matrix, manual accessibility checks and explicit rules for baseline failures. Record all results against the deployed release commit. Automated E2E infrastructure is excluded.
 
 ## Migration and rollback
 
@@ -40,4 +40,4 @@ Back up before migrations; retain compatible database/schema readers. Roll back 
 
 ## Deferred work
 
-After a successful pilot: email verification if still deferred, communicated PeerJS removal, and measured retention/conflict improvements. Password reset is mandatory before launch. Social login, multi-account browser workspaces, automatic field merges, tombstone GC, WebSockets and other infrastructure remain outside this release.
+After the MVP: password recovery with a verified mail provider, email verification if still deferred, communicated PeerJS removal, and measured retention/conflict improvements. Mail provisioning and working password reset are excluded from this release by the owner's decision. Social login, multi-account browser workspaces, automatic field merges, tombstone GC, WebSockets and other infrastructure remain outside this release.

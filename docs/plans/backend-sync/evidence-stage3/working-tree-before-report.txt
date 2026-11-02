@@ -1,0 +1,44 @@
+ M AGENTS.md
+ M backend-sync-implementation-plan.md
+ M backend/README.md
+ M backend/openapi/api-types.ts
+ M backend/openapi/openapi.json
+ M backend/package-lock.json
+ M backend/package.json
+ M backend/src/auth/auth.controller.ts
+ M backend/src/auth/auth.service.ts
+ M backend/src/config/environment.ts
+ M backend/test/auth-integration.cjs
+ M backend/test/config-validation.cjs
+ M docs/plans/backend-sync/02-authentication.md
+ M docs/plans/backend-sync/03-local-storage-and-recovery.md
+ M docs/plans/backend-sync/04-https-sync-api.md
+ M docs/plans/backend-sync/05-angular-integration-and-import.md
+ M docs/plans/backend-sync/06-production-rollout.md
+ M docs/plans/backend-sync/README.md
+ M public/assets/i18n/en.json
+ M public/assets/i18n/ru.json
+ M src/app/app.config.ts
+ M src/app/app.html
+ M src/app/app.ts
+ M src/app/core/db/tracker-db.ts
+ M src/app/core/sync/peer-sync.service.ts
+ M src/app/core/sync/sync-storage.service.spec.ts
+ M src/app/core/sync/sync-storage.service.ts
+ M src/app/pages/onboarding-page/onboarding-page.html
+ M src/app/pages/onboarding-page/onboarding-page.ts
+ M src/app/pages/profile-page/profile-page.html
+ M src/app/pages/profile-page/profile-page.ts
+?? backend/test/mail-disabled.cjs
+?? docs/plans/backend-sync/evidence-stage3/
+?? docs/plans/mvp-launch-status.md
+?? src/app/core/db/account-binding.service.ts
+?? src/app/core/db/backup.service.ts
+?? src/app/core/db/domain-validation.ts
+?? src/app/core/db/local-mutation.repository.ts
+?? src/app/core/db/recovery-and-pull.spec.ts
+?? src/app/core/db/server-pull.repository.ts
+?? src/app/core/db/storage-status.service.spec.ts
+?? src/app/core/db/storage-status.service.ts
+?? src/app/shared/components/recovery-panel/
+?? test-support/

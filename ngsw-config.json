@@ -3,6 +3,13 @@
   "index": "/index.html",
   "assetGroups": [
     {
+      "name": "translations",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/assets/i18n/*.json"]
+      }
+    },
+    {
       "name": "app",
       "installMode": "prefetch",
       "resources": {

@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
+import { InteractivityChecker } from '@angular/cdk/a11y';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
 import { LogEntriesService } from '../../../core/services/log-entries.service';
 import { LogOverlayComponent } from './log-overlay.component';
 
@@ -37,6 +39,7 @@ describe('LogOverlayComponent', () => {
       providers: [
         { provide: LogEntriesService, useValue: logEntriesService },
         { provide: DOCUMENT, useValue: document },
+        provideTranslateService(),
       ],
     });
 
@@ -50,5 +53,38 @@ describe('LogOverlayComponent', () => {
 
     expect(fixture.componentInstance.form.controls.flowIntensity.value).toBe('medium');
     expect(fixture.componentInstance.form.controls.notes.value).toBe('Sample entry.');
+  });
+
+  it('moves focus into the dialog and restores it when the dialog closes', async () => {
+    const overlayState = signal<{ mode: 'quick' | 'edit'; dateKey: string } | null>(null);
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [LogOverlayComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: LogEntriesService, useValue: {
+          overlayState,
+          entryForDate: () => null,
+          closeOverlay: () => overlayState.set(null),
+        } },
+      ],
+    });
+    // jsdom has no layout geometry, which CDK uses to decide visibility.
+    vi.spyOn(TestBed.inject(InteractivityChecker), 'isVisible').mockReturnValue(true);
+    const fixture = TestBed.createComponent(LogOverlayComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    overlayState.set({ mode: 'edit', dateKey: '2026-06-04' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]').contains(document.activeElement)).toBe(true);
+    fixture.componentInstance.close();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(trigger);
+    fixture.destroy();
+    trigger.remove();
   });
 });

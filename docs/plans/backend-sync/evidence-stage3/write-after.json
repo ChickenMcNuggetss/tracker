@@ -1,0 +1,36 @@
+{
+  "format": "tracker-backup",
+  "version": 1,
+  "database": "TrackerApp",
+  "schemaVersion": 5,
+  "exportedAt": "2026-11-01T19:14:11.727Z",
+  "tables": {
+    "periodDays": [],
+    "cyclePredictions": [],
+    "cycleSettings": [],
+    "logEntries": [],
+    "profileSettings": [],
+    "syncMetadata": [
+      {
+        "id": "sync",
+        "deviceId": "device-c4fdc333-1619-483f-94f0-0c7dad9df10f",
+        "datasetVersion": 0,
+        "lastSyncedAt": null,
+        "protocolVersion": 3,
+        "updatedAt": "2026-11-01T19:13:56.143Z"
+      }
+    ],
+    "syncEntities": [],
+    "syncChanges": [],
+    "syncTombstones": [],
+    "syncConflicts": [],
+    "accountBinding": [],
+    "serverSyncState": [],
+    "serverEntities": [],
+    "serverOutbox": [],
+    "serverConflicts": [],
+    "localImports": [],
+    "localImportItems": []
+  },
+  "checksum": "06a9987d5a3d29d58d8c37bc6732ad651d7cade49835b6d68bbec25b683e096c"
+}

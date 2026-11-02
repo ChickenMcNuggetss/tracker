@@ -3,6 +3,11 @@
   <div class="page-glow page-glow-right" aria-hidden="true"></div>
 
   <div class="app-shell">
+    @if (storageIssue(); as issue) {
+      <aside class="update-banner" role="alert">
+        <span>{{ ('StorageIssue.' + issue) | translate }}</span>
+      </aside>
+    }
     @if (updateAvailable()) {
       <aside class="update-banner" role="status" aria-live="polite">
         <span>{{ 'UpdateAvailable' | translate }}</span>

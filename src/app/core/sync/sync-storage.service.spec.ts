@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { SyncStorageService } from './sync-storage.service';
 import type { SyncChangeRecord, SyncConflictRecord } from '../db/tracker-db';
 import type { SyncChange } from './sync-protocol';
+import { mockDbEvents } from '../../../../test-support/mock-db-events';
 
 const { pendingRecords, conflictRecords, conflictUpdate } = vi.hoisted(() => ({
   pendingRecords: [] as SyncChangeRecord[],
@@ -10,8 +11,9 @@ const { pendingRecords, conflictRecords, conflictUpdate } = vi.hoisted(() => ({
   conflictUpdate: vi.fn(),
 }));
 
-vi.mock('../db/tracker-db', () => ({
+vi.mock('../db/tracker-db', async () => ({
   db: {
+    ...(await import('../../../../test-support/mock-db-events')).mockDbEvents,
     table: (name: string) => {
       if (name === 'syncMetadata') {
         return { get: vi.fn().mockResolvedValue(undefined) };
@@ -73,6 +75,7 @@ const baseChange: SyncChange<'logEntry'> = {
 
 describe('SyncStorageService', () => {
   beforeEach(() => {
+    mockDbEvents.clear();
     localStorage.clear();
     conflictUpdate.mockReset().mockResolvedValue(1);
     pendingRecords.splice(0, pendingRecords.length,
@@ -112,6 +115,12 @@ describe('SyncStorageService', () => {
       })),
     );
     TestBed.configureTestingModule({ providers: [SyncStorageService] });
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    mockDbEvents.clear();
+    mockDbEvents.close.mockClear();
   });
 
   it('exposes every unresolved conflict and excludes profile changes from pending sync', async () => {

@@ -18,6 +18,7 @@ const valid = {
 };
 
 assert.equal(validateEnvironment(valid).nodeEnv, 'production');
+assert.equal(validateEnvironment({ ...valid, MAIL_TRANSPORT: 'disabled', SMTP_HOST: '', SMTP_USER: '', SMTP_PASSWORD: '', MAIL_FROM: '' }).mailTransport, 'disabled');
 for (const [name, changes] of Object.entries({
   missingDb: { DATABASE_URL: '' },
   disabledTls: { DATABASE_URL: valid.DATABASE_URL + '?sslmode=disable' },
@@ -26,7 +27,11 @@ for (const [name, changes] of Object.entries({
   encodedTlsOption: { DATABASE_URL: valid.DATABASE_URL + '?%73slmode=disable' },
   insecureOrigin: { APP_ORIGIN: 'http://tracker.example.test' },
   broadProxy: { TRUSTED_PROXY_CIDRS: '0.0.0.0/0' },
-  noMail: { MAIL_TRANSPORT: 'disabled' },
+  missingSmtpHost: { SMTP_HOST: '' },
+  missingSmtpUser: { SMTP_USER: '' },
+  missingSmtpPassword: { SMTP_PASSWORD: '' },
+  missingMailFrom: { MAIL_FROM: '' },
+  invalidMailFrom: { MAIL_FROM: 'invalid' },
   weakSecret: { CSRF_HMAC_SECRET: 'short' },
   reusedSecret: { RATE_LIMIT_HMAC_SECRET: 'b'.repeat(32) },
   invalidLimit: { SYNC_MAX_MUTATIONS: '101' },

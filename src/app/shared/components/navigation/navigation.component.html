@@ -16,6 +16,7 @@
             [routerLinkActiveOptions]="{ exact: item.exact }"
             #activeLink="routerLinkActive"
             [attr.aria-current]="activeLink.isActive ? 'page' : null"
+            [attr.aria-label]="item.label | translate"
           >
             @if (isMobile()) {
               <span class="navigation-link-icon">

@@ -1,7 +1,9 @@
-import { computed, Service } from '@angular/core';
+import { computed, inject, Service } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { liveQuery, type EntityTable } from 'dexie';
 import { from } from 'rxjs';
+import { LocalMutationRepository } from '../db/local-mutation.repository';
+import { StorageStatusService } from '../db/storage-status.service';
 import {
   db,
   type SyncChangeRecord,
@@ -41,6 +43,8 @@ const DEFAULT_METADATA: SyncMetadataRecord = {
 
 @Service()
 export class SyncStorageService {
+  private readonly mutations = inject(LocalMutationRepository);
+  private readonly storageStatus = inject(StorageStatusService);
   private localWriteQueue: Promise<void> = Promise.resolve();
 
   readonly metadata = toSignal(from(liveQuery(() => this.readMetadata())), {
@@ -96,8 +100,13 @@ export class SyncStorageService {
   }
 
   async ensureInitialized(): Promise<void> {
-    const metadata = await this.ensureMetadata();
-    await this.backfillExistingData(metadata);
+    try {
+      const metadata = await this.ensureMetadata();
+      await this.backfillExistingData(metadata);
+    } catch (error) {
+      this.storageStatus.reportWriteFailure();
+      throw error;
+    }
   }
 
   private canUseSyncTables(): boolean {
@@ -235,6 +244,17 @@ export class SyncStorageService {
     kind: K,
     payload: SyncEntityMap[K],
   ): Promise<SyncChange<K>> {
+    if (this.isCalendarKind(kind)) {
+      await this.ensureInitialized();
+      return this.mutations.write(kind as 'periodDay' | 'cycleSettings' | 'logEntry', getEntityId(kind, payload), 'upsert', payload,
+        () => this.recordLocalUpsertTransaction(kind, payload));
+    }
+    return this.recordLocalUpsertTransaction(kind, payload);
+  }
+
+  private async recordLocalUpsertTransaction<K extends SyncEntityKind>(
+    kind: K, payload: SyncEntityMap[K],
+  ): Promise<SyncChange<K>> {
     const entityId = getEntityId(kind, payload);
     const entityKey = this.entityKey(kind, entityId);
     const now = new Date().toISOString();
@@ -282,6 +302,15 @@ export class SyncStorageService {
     kind: K,
     entityId: string,
   ): Promise<SyncChange<K>> {
+    if (this.isCalendarKind(kind)) {
+      await this.ensureInitialized();
+      return this.mutations.write(kind as 'periodDay' | 'cycleSettings' | 'logEntry', entityId, 'delete', null,
+        () => this.recordLocalDeleteTransaction(kind, entityId));
+    }
+    return this.recordLocalDeleteTransaction(kind, entityId);
+  }
+
+  private async recordLocalDeleteTransaction<K extends SyncEntityKind>(kind: K, entityId: string): Promise<SyncChange<K>> {
     const entityKey = this.entityKey(kind, entityId);
     const now = new Date().toISOString();
     await this.ensureInitialized();
@@ -527,7 +556,7 @@ export class SyncStorageService {
       updatedAt: now,
       lastAttemptAt: now,
       attempts: (existing?.attempts ?? 0) + 1,
-      payload: JSON.stringify({ errorMessage }),
+      lastError: errorMessage,
     });
   }
 

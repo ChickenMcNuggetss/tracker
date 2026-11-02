@@ -724,6 +724,13 @@ export interface operations {
                     };
                 };
             };
+            /** @description Password reset is unavailable when mail is disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     AuthController_confirmReset: {
@@ -751,6 +758,13 @@ export interface operations {
         responses: {
             /** @description Password changed and all sessions revoked. */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password reset is unavailable when mail is disabled. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,4 +1,5 @@
 import { DOCUMENT, JsonPipe } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -64,7 +65,7 @@ const SYMPTOM_OPTIONS: SymptomOption[] = [
 
 @Component({
   selector: 'app-log-overlay',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [A11yModule, ReactiveFormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './log-overlay.component.html',
   styleUrl: './log-overlay.component.scss',

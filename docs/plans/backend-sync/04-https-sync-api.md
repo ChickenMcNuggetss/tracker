@@ -4,7 +4,7 @@
 
 **Depends on:** stages 1 and 2. **Next:** stage 5, together with stage 3.
 
-**Reference:** [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 6–9 and 13.2. Use its exact JSON contracts rather than deriving new ones from this checklist.
+**Reference:** [MVP launch plan](../mvp-launch-status.md) controls scope and acceptance; [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 6–9 and 13.2, supplies existing contract detail. Reuse implemented contracts; simplify unshipped behavior only with corresponding contract and verification updates.
 
 ## Tasks
 
@@ -16,6 +16,8 @@
 - [ ] Implement signed account/epoch/range cursors and latest-state pull pages capped at 200 items/512 KiB. A row moved beyond the current range must appear in a later range. Do not mistake the push head for a consumed pull cursor.
 - [ ] Implement bootstrap from cursor zero, epoch mismatch and schema/protocol incompatibility responses. Keep compact tombstones and receipts for account lifetime in v1.
 - [ ] Implement `/imports`, `/imports/:importId` and `/imports/:importId/complete`. Persist immutable manifests, count unique items, link corrected/resolved mutations and record deliberate exclusions. An unresolved/rejected item cannot silently count as uploaded.
+- [ ] Use one transactional mutation handler for ordinary push and import. Keep import progress bookkeeping separate from entity validation, ownership, revision checks and idempotency; do not duplicate those rules.
+- [ ] Enforce the launch plan's pilot capacity limits and configurable pause of registration/sync writes. Return a distinguishable non-transient quota result; preserve reads, export and deletion.
 - [ ] Apply standard validation/errors, rate limits and redacted metrics; never expose another account's content in a conflict response.
 
 ## Likely files/modules

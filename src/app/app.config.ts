@@ -14,6 +14,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { db, type ThemeMode } from './core/db/tracker-db';
 import { AppUpdateService } from './core/services/app-update.service';
+import { StorageStatusService } from './core/db/storage-status.service';
 
 const applyThemePreference = (theme: ThemeMode): void => {
   const body = document.body;
@@ -42,18 +43,22 @@ export const appConfig: ApplicationConfig = {
       lang: 'en',
     }),
     provideAppInitializer(() => {
+      inject(StorageStatusService);
       inject(AppUpdateService).start();
     }),
     provideAppInitializer(() => {
       const translate = inject(TranslateService);
+      const storageStatus = inject(StorageStatusService);
 
-      return db.profileSettings.get('default').then((settings) => {
+      // Do not block the shell while another tab prevents an IndexedDB upgrade:
+      // the shell must render the storage notice while the open request waits.
+      void db.profileSettings.get('default').then((settings) => {
         const lang = settings?.language ?? 'en';
         const theme = settings?.theme ?? 'dark';
 
         translate.use(lang);
         applyThemePreference(theme);
-      });
+      }).catch(() => storageStatus.reportWriteFailure());
     }),
   ],
 };

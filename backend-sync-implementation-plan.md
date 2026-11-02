@@ -1,5 +1,9 @@
 # Backend synchronization implementation plan
 
+> Scope update, 2026-11-01: the [MVP launch plan](docs/plans/mvp-launch-status.md) takes precedence over this historical proposal. Earlier technical prescriptions may be simplified to reduce new code while preserving data safety and maintainable architecture. In particular, use its session policy, prediction ownership, reduced conflict/session UI, pilot recovery targets and release gate. Existing stored data and deployed contracts still require compatible changes. The details below are reference material, not additional mandatory MVP scope.
+
+> Mail scope update: the owner deferred password recovery and mail infrastructure beyond the MVP. Historical requirements below that make reset delivery or SMTP provisioning a launch dependency are superseded. Use `MAIL_TRANSPORT=disabled`, permit production without SMTP credentials, disable reset endpoints before token side effects and omit reset UI. Those configuration/route changes remain implementation work; tracker-data export/restore remains in scope.
+
 Repository inspected: 2026-10-24, HEAD `52da355`. This document is the only deliverable; no application code, configuration, dependencies, or migrations were changed. Findings below come from source inspection, not a new test/build run. **Confirmed** describes the checkout; **Proposed** describes implementation work; unresolved product and hosting choices are listed separately.
 
 ## 1. Executive summary

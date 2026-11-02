@@ -175,5 +175,43 @@
   "DailyNotes": "Daily notes",
   "Low": "Low",
   "Calm": "Calm",
-  "SelectDateToMarkAsPeriodDay": "Select a date to mark it as a period day."
+  "SelectDateToMarkAsPeriodDay": "Select a date to mark it as a period day.",
+  "StorageIssue": {
+    "blocked": "The storage upgrade is waiting. Close or reload other tabs using Tracker, then try again.",
+    "versionchange": "Tracker was updated in another tab. Reload this tab before continuing.",
+    "write": "Changes could not be saved on this device. Check available storage and try again."
+  },
+  "Recovery": {
+    "Title": "Backup and recovery",
+    "Description": "Back up your data to a file stored on this device. The file contains private health information; keep it somewhere safe.",
+    "Export": "Download backup",
+    "Choose": "Choose a backup file to preview",
+    "Preview": "Recovery preview",
+    "PreviewDescription": "Review the backup before restoring or merging. Existing records will not be overwritten by a merge.",
+    "Data": "Data",
+    "InBackup": "In backup",
+    "Additions": "New records",
+    "Conflicts": "{{count}} items need review before merging.",
+    "RestoreUnavailable": "Restore is available only when this device has no saved data.",
+    "MergeUnavailable": "Merge is available only for backups from this same workspace. Conflicting records and account-bound imports require review; current data has not changed.",
+    "Restore": "Restore backup",
+    "Merge": "Merge backup",
+    "Exported": "Backup download started.",
+    "InvalidFile": "This file could not be validated. Choose an unmodified Tracker backup.",
+    "Changed": "Data changed after the preview. Choose the backup again to review it.",
+    "ApplyError": "Recovery could not be saved. Your existing data was not changed. Check device storage and try again.",
+    "Completed": "Recovery completed. Your data is available on this device.",
+    "ExportError": "The backup could not be created. Check device storage and try again.",
+    "Tables": {
+      "periodDays": "Period days",
+      "logEntries": "Daily logs",
+      "cycleSettings": "Cycle settings",
+      "syncTombstones": "Previous deletions",
+      "syncConflicts": "Peer conflicts",
+      "serverOutbox": "Pending account changes",
+      "serverConflicts": "Account conflicts",
+      "profileSettings": "Device preferences",
+      "cyclePredictions": "Calculated predictions"
+    }
+  }
 }

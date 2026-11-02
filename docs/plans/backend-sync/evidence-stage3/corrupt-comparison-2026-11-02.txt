@@ -1,0 +1,18 @@
+accountBinding: MATCH
+cyclePredictions: MATCH
+cycleSettings: MATCH
+localImportItems: MATCH
+localImports: MATCH
+logEntries: MATCH
+periodDays: MATCH
+profileSettings: MATCH
+serverConflicts: MATCH
+serverEntities: MATCH
+serverOutbox: MATCH
+serverSyncState: MATCH
+syncChanges: MATCH
+syncConflicts: MATCH
+syncEntities: MATCH
+syncMetadata: MATCH
+syncTombstones: MATCH
+Tables: 17; differences: 0

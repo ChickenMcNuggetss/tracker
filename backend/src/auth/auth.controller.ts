@@ -58,10 +58,12 @@ export class AuthController {
   revoke(@Req() req: Request,@Res({ passthrough:true }) res: Response,@Param('sessionId') id: string) { return this.auth.revoke(req,res,id); }
 
   @Post('auth/password-reset/request') @HttpCode(202) @csrfHeader()
+  @ApiResponse({ status: 404, description: 'Password reset is unavailable when mail is disabled.' })
   @ApiBody({ schema: object(['email'], { email }) }) @ApiResponse({ status: 202, schema: generic })
   requestReset(@Req() req: Request,@Res({ passthrough:true }) res: Response) { return this.auth.requestReset(req,res); }
 
   @Post('auth/password-reset/confirm') @HttpCode(204) @csrfHeader()
+  @ApiResponse({ status: 404, description: 'Password reset is unavailable when mail is disabled.' })
   @ApiBody({ schema: object(['token', 'newPassword'], { token: { type: 'string' }, newPassword: password }) })
   @ApiResponse({ status: 204, description: 'Password changed and all sessions revoked.' })
   confirmReset(@Req() req: Request,@Res({ passthrough:true }) res: Response) { return this.auth.confirmReset(req,res); }

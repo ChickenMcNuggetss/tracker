@@ -10,6 +10,8 @@
         class="overlay-panel"
         role="dialog"
         aria-modal="true"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
         [attr.aria-labelledby]="'log-overlay-title'"
         (click)="stopPropagation($event)"
       >

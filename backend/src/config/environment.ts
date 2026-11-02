@@ -107,10 +107,10 @@ export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): En
   const smtpUser = source.SMTP_USER ?? '';
   const smtpPassword = source.SMTP_PASSWORD ?? '';
   const mailFrom = source.MAIL_FROM ?? '';
-  if (production && (mailTransport !== 'smtp' || !smtpHost || !smtpUser || !smtpPassword || !mailFrom)) {
+  if (production && mailTransport === 'smtp' && (!smtpHost || !smtpUser || !smtpPassword || !mailFrom)) {
     throw new Error('Production transactional mail configuration is required');
   }
-  if (production && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailFrom) || /[\r\n]/.test(smtpHost + smtpUser + smtpPassword))) {
+  if (production && mailTransport === 'smtp' && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailFrom) || /[\r\n]/.test(smtpHost + smtpUser + smtpPassword))) {
     throw new Error('Invalid production mail configuration');
   }
   const apiPrefix = choice(source, 'API_PREFIX', ['/api/v1'] as const, '/api/v1');

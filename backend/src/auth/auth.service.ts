@@ -185,6 +185,7 @@ export class AuthService {
     if (!rows.length) return fail('NOT_FOUND',404); if (id===s.id) this.clearCookie(res);
   }
   async requestReset(req: Request,res: Response): Promise<unknown> {
+    if (this.env.mailTransport === 'disabled') return fail('NOT_FOUND',404);
     const pre = await this.checked(req,true); if (pre.user_id) return fail('FORBIDDEN',403);
     const body = this.object(req.body,['email']); const email = this.email(body.email);
     await this.limit('reset-ip',this.ip(req),10,3600,res); await this.limit('reset-email',email,3,3600,res);
@@ -195,8 +196,7 @@ export class AuthService {
       await m.query("UPDATE account_tokens SET consumed_at=now() WHERE user_id=$1 AND purpose='reset' AND consumed_at IS NULL",[user.id]);
       await m.query("INSERT INTO account_tokens(id,user_id,purpose,token_hash,expires_at) VALUES($1,$2,'reset',$3,now()+$4*interval '1 second')",[randomUUID(),user.id,hash(token),this.env.resetTokenTtlSeconds]); return user.email;
     });
-    if (target && this.env.mailTransport === 'smtp') void this.sendReset(target, token);
-    else if (target) this.logger.warn('Password reset delivery disabled');
+    if (target) void this.sendReset(target, token);
     return genericMessage;
   }
   private async sendReset(target: string, token: string): Promise<void> {
@@ -207,6 +207,7 @@ export class AuthService {
     } catch { this.logger.error('Password reset delivery failed'); }
   }
   async confirmReset(req: Request,res: Response): Promise<void> {
+    if (this.env.mailTransport === 'disabled') return fail('NOT_FOUND',404);
     const pre = await this.checked(req,true); if (pre.user_id) return fail('FORBIDDEN',403);
     await this.limit('reset-consume-ip',this.ip(req),10,900,res);
     const body = this.object(req.body,['token','newPassword']);
