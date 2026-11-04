@@ -103,6 +103,22 @@ export class AuthService {
     if (rows[0]!.count > maximum) { res.setHeader('Retry-After', rows[0]!.retry); this.logger.warn(`Rate limit exceeded: ${scope}`); fail('RATE_LIMITED', 429); }
   }
   private ip(req: Request): string { return req.ip ?? req.socket.remoteAddress ?? 'unknown'; }
+  /** Lock in the same order as account deletion and recheck credentials before accessing sync data. */
+  async withSyncSession<T>(req: Request, res: Response, unsafe: boolean,
+    work: (manager: EntityManager, principal: { userId: string; installationId: string; epoch: string; currentRevision: string }) => Promise<T>): Promise<T> {
+    const session = await this.checked(req, unsafe, true);
+    if (!session.user_id || !session.installation_id) return fail('AUTH_REQUIRED', 401);
+    await this.limit('sync-ip', this.ip(req), 600, 900, res);
+    return this.db.transaction(async manager => {
+      const users: { id: string }[] = await manager.query('SELECT id FROM users WHERE id=$1 AND disabled_at IS NULL FOR UPDATE', [session.user_id]);
+      if (!users[0]) return fail('AUTH_REQUIRED', 401);
+      const states: { epoch: string; current_revision: string }[] = await manager.query('SELECT epoch,current_revision::text AS current_revision FROM account_sync_state WHERE user_id=$1 FOR UPDATE', [session.user_id]);
+      if (!states[0]) throw new Error('Account sync state is missing');
+      const current = await this.session(req, manager, true);
+      if (!current || current.id !== session.id || current.user_id !== session.user_id || current.installation_id !== session.installation_id) return fail('AUTH_REQUIRED', 401);
+      return work(manager, { userId: session.user_id!, installationId: session.installation_id!, epoch: states[0].epoch, currentRevision: states[0].current_revision });
+    });
+  }
   async getCsrf(req: Request, res: Response): Promise<unknown> {
     this.origin(req, false); await this.limit('csrf-ip', this.ip(req), 120, 3600, res);
     let session = await this.session(req);
@@ -111,11 +127,16 @@ export class AuthService {
   }
   async register(req: Request, res: Response): Promise<unknown> {
     const pre = await this.checked(req, true); if (pre.user_id) return fail('FORBIDDEN', 403);
+    if (this.env.registrationPaused) return fail('REGISTRATION_PAUSED', 503);
     const body = this.object(req.body, ['email','password']);
     const email = this.email(body.email), password = this.password(body.password);
     await this.limit('register-ip', this.ip(req), 5, 3600, res);
     const passwordHash = await this.passwordHash(password);
     await this.db.transaction(async m => {
+      // Serialize capacity checks across all application instances.
+      await m.query("SELECT pg_advisory_xact_lock(hashtext('tracker-account-capacity-v1'))");
+      const counts: { count: string }[] = await m.query('SELECT count(*)::text AS count FROM users');
+      if (Number(counts[0]!.count) >= this.env.accountLimit) return fail('ACCOUNT_CAPACITY_REACHED', 409);
       const id = randomUUID();
       const rows: { id: string }[] = await m.query('INSERT INTO users(id,email,normalized_email,password_hash) VALUES($1,$2,$2,$3) ON CONFLICT(normalized_email) DO NOTHING RETURNING id', [id,email,passwordHash]);
       if (rows.length) await m.query('INSERT INTO account_sync_state(user_id,epoch) VALUES($1,$2)', [id,randomUUID()]);

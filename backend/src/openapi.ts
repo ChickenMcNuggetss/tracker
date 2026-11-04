@@ -5,7 +5,7 @@ export function createOpenApiDocument(app: INestApplication) {
   const configuration = new DocumentBuilder()
     .setTitle('Tracker account sync API')
     .setVersion('1.0.0')
-    .setDescription('Account routes require AUTH_ENABLED; sync routes are planned for a later stage.')
+    .setDescription('Account routes require AUTH_ENABLED. Sync routes require SYNC_API_ENABLED and are incomplete.')
     .addCookieAuth('__Host-tracker-session')
     .build();
   const document = SwaggerModule.createDocument(app, configuration);
@@ -13,6 +13,15 @@ export function createOpenApiDocument(app: INestApplication) {
   document.components ??= {};
   document.components.schemas ??= {};
   Object.assign(document.components.schemas, {
+    SyncState: { type: 'object', additionalProperties: false,
+      required: ['protocolVersion', 'schemaVersion', 'epoch', 'currentRevision', 'limits'], properties: {
+        protocolVersion: { type: 'integer', enum: [1] }, schemaVersion: { type: 'integer', enum: [1] },
+        epoch: { type: 'string', format: 'uuid' }, currentRevision: { $ref: '#/components/schemas/Revision' },
+        limits: { type: 'object', additionalProperties: false,
+          required: ['maxMutations', 'maxRequestBytes', 'maxPageItems', 'maxPullResponseBytes', 'maxPushResponseBytes'],
+          properties: Object.fromEntries(['maxMutations', 'maxRequestBytes', 'maxPageItems', 'maxPullResponseBytes', 'maxPushResponseBytes']
+            .map(name => [name, { type: 'integer', minimum: 1 }])) },
+      } },
     Revision: { type: 'string', pattern: '^(0|[1-9][0-9]*)$', description: 'PostgreSQL bigint serialized as a decimal string' },
     ApiError: { type: 'object', additionalProperties: false, required: ['code', 'message', 'requestId', 'retryable'], properties: {
       code: { type: 'string' }, message: { type: 'string' }, requestId: { type: 'string', format: 'uuid' },

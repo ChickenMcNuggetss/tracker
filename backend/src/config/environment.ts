@@ -4,6 +4,11 @@ import { isIP } from 'node:net';
 export interface Environment {
   nodeEnv: 'development' | 'test' | 'production';
   authEnabled: boolean;
+  syncApiEnabled: boolean;
+  registrationPaused: boolean;
+  syncWritesPaused: boolean;
+  accountLimit: number;
+  syncAccountBytesLimit: number;
   port: number;
   apiPrefix: '/api/v1';
   databaseUrl: string;
@@ -86,6 +91,11 @@ export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): En
   const nodeEnv = choice(source, 'NODE_ENV', ['development', 'test', 'production'] as const, 'development');
   const production = nodeEnv === 'production';
   const authEnabled = choice(source, 'AUTH_ENABLED', ['true', 'false'] as const, 'false') === 'true';
+  const syncApiEnabled = choice(source, 'SYNC_API_ENABLED', ['true', 'false'] as const, 'false') === 'true';
+  const registrationPaused = choice(source, 'REGISTRATION_PAUSED', ['true', 'false'] as const, 'false') === 'true';
+  const syncWritesPaused = choice(source, 'SYNC_WRITES_PAUSED', ['true', 'false'] as const, 'false') === 'true';
+  if (syncApiEnabled && !authEnabled) throw new Error('SYNC_API_ENABLED requires AUTH_ENABLED');
+  if (syncApiEnabled && production) throw new Error('Sync API is not ready for production');
   const databaseUrl = source.DATABASE_URL ?? '';
   if (production && !databaseUrl) throw new Error('Missing DATABASE_URL');
   if (databaseUrl) {
@@ -130,6 +140,11 @@ export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): En
   return {
     nodeEnv,
     authEnabled,
+    syncApiEnabled,
+    registrationPaused,
+    syncWritesPaused,
+    accountLimit: integer(source, 'ACCOUNT_LIMIT', 100, 1, 100),
+    syncAccountBytesLimit: integer(source, 'SYNC_ACCOUNT_BYTES_LIMIT', 104857600, 1, 104857600),
     port: integer(source, 'PORT', 3000, 1, 65535),
     apiPrefix,
     databaseUrl,

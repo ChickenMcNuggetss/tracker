@@ -46,7 +46,7 @@ function validPayload(kind: SyncKind, entityId: string, operation: MutationOpera
   if (!isDateKey(entityId) || payload.dateKey !== entityId || (typeof payload.flowIntensity !== 'string' || !FLOW.includes(payload.flowIntensity)) ||
       (typeof payload.mood !== 'string' || !MOODS.includes(payload.mood)) || typeof payload.sexualActivity !== 'boolean' ||
       typeof payload.vaginalDischarge !== 'boolean' || typeof payload.notes !== 'string' ||
-      Buffer.byteLength(payload.notes, 'utf8') > 16384 || !Array.isArray(payload.symptoms) ||
+      payload.notes.includes('\u0000') || Buffer.byteLength(payload.notes, 'utf8') > 16384 || !Array.isArray(payload.symptoms) ||
       payload.symptoms.length > 6 || payload.symptoms.some((item: unknown) => typeof item !== 'string' || !SYMPTOMS.includes(item)) ||
       new Set(payload.symptoms).size !== payload.symptoms.length) return false;
   return provenance(payload.clientCreatedAt) && provenance(payload.clientUpdatedAt);

@@ -1,0 +1,35 @@
+{
+  "input": {
+    "epoch": "44444444-4444-4444-8444-444444444444",
+    "installationId": "55555555-5555-4555-8555-555555555555",
+    "mutation": {
+      "mutationId": "11111111-1111-4111-8111-111111111111",
+      "kind": "logEntry",
+      "entityId": "2026-04-01",
+      "operation": "create",
+      "expectedRevision": null,
+      "payload": {
+        "dateKey": "2026-04-01",
+        "flowIntensity": "light",
+        "symptoms": [
+          "cramps"
+        ],
+        "mood": "calm",
+        "sexualActivity": false,
+        "vaginalDischarge": false,
+        "notes": "Тест \"ёж\"\n"
+      },
+      "importId": "22222222-2222-4222-8222-222222222222",
+      "importItemId": "33333333-3333-4333-8333-333333333333"
+    }
+  },
+  "requestHash": "66d443f899a4b24c86c22a71410945127b7a77262636c578f3a71d74a15b799b",
+  "manifest": [
+    {
+      "itemId": "33333333-3333-4333-8333-333333333333",
+      "mutationId": "11111111-1111-4111-8111-111111111111",
+      "requestHash": "66d443f899a4b24c86c22a71410945127b7a77262636c578f3a71d74a15b799b"
+    }
+  ],
+  "manifestHash": "e5278ee7bbce55f3e4fbb86731524670ddea61899fd941fa2618636035d1079f"
+}
