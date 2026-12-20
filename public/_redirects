@@ -1,3 +1,4 @@
+/api/v1/*  https://tracker-mvp-api.onrender.com/api/v1/:splat  200
 /api    /api-unavailable.html    404!
 /api/*  /api-unavailable.html    404!
 /*      /index.html              200
