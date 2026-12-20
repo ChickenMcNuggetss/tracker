@@ -1,12 +1,18 @@
-# Stage 6: Production readiness and rollout
+# MVP publication
 
-**Outcome:** a small, observable deployment with verified recovery and an opt-in release.
+**Outcome** — a published MVP with account sync enabled and verified using test accounts.
 
-**Depends on:** stages 1–5. This is the first production account-sync release gate.
+Implementation closes at stage 5. This publication proceeds without user invitations. Complete the documented pilot and recovery checks before inviting users.
 
 **Reference:** [MVP launch plan](../mvp-launch-status.md) controls scope, operational targets and the release gate. The [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 12–16, supplies compatible implementation detail; historical recovery/retention defaults are superseded.
 
-## Tasks
+## Publication checklist
+
+- [ ] Deploy the backend and apply migrations to the selected PostgreSQL database. Set `NODE_ENV=production`, `AUTH_ENABLED=true`, `SYNC_API_ENABLED=true` and `MAIL_TRANSPORT=disabled`. Use the production security settings in the MVP plan.
+- [ ] Route `/api/v1/*` on the Netlify origin to the hosted backend before the SPA catch-all. Build and publish the frontend against that route.
+- [ ] Verify readiness, login and sync of a synthetic record between two browser profiles on the published URL. Record the deployment URL and commit.
+
+## Before inviting users
 
 - [ ] Prove the chosen free deployment can connect to PostgreSQL and start in production with `MAIL_TRANSPORT=disabled` and no SMTP credentials before full integration. Deploy one NestJS application and PostgreSQL behind HTTPS through the app's origin. Route `/api/**` before SPA fallback; configure trusted proxy hops, cookie/CORS/CSRF rules, security headers, connection pools and request limits. Verify independent client IP limits, forged forwarding headers and direct API access.
 - [ ] Provision secrets outside source control, validate required environment values and disable sensitive body/SQL-parameter logging. Expose minimal liveness/readiness and support graceful shutdown.
@@ -15,7 +21,7 @@
 - [ ] Verify account deletion across all owned records and a restricted deletion ledger stored outside the database being restored. Require durable ledger recording before acknowledging deletion, and verify retry after failure. Replay the ledger before exposing restored data. Explain local-device and backup-retention limits accurately.
 - [ ] Use provider dashboards and content-free logs to observe failures and storage growth; do not build a separate monitoring platform. Configure quota alerts, pilot account/storage limits, zero-spend billing controls and an operator-owned pause for registration/sync writes. Never log health content, passwords, tokens or raw identifying metric labels.
 - [ ] Confirm reset endpoints return 404 without token or mail side effects while mail is disabled, and UI explains that password recovery is unavailable. Confirm accessibility, supported client/schema behavior and tracker-data recovery export. Launch a small opt-in pilot with a switch that pauses HTTP sync without disabling local edits.
-- [ ] Record completed stage results and operator runbooks. Keep unresolved baseline problems visible rather than claiming unrun checks passed.
+- [ ] Record the results and operator procedures. List outstanding checks.
 
 ## Likely files/modules
 

@@ -1,6 +1,6 @@
 # Backend sync: staged implementation plans
 
-The [MVP launch plan](../mvp-launch-status.md) now controls release scope, architecture decisions and acceptance criteria. The owner authorized simplifying earlier technical prescriptions to minimize new code while preserving maintainable boundaries and data safety. These six stage checklists and the [original implementation plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md) provide implementation detail where compatible with that scope. Preserve stored data and deployed contracts; update affected contracts and checks together when simplifying unshipped behavior. The original repository findings date from 2026-10-24; recheck affected code before implementing a stage.
+The [MVP launch plan](../mvp-launch-status.md) controls release scope, architecture decisions and acceptance criteria. The five stage checklists and the [original implementation plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md) provide implementation detail where compatible with that scope. Preserve stored data and deployed contracts.
 
 ## Implementation order
 
@@ -11,7 +11,8 @@ The [MVP launch plan](../mvp-launch-status.md) now controls release scope, archi
 | [3. Local storage and recovery](/Users/karinaibragimova/Desktop/papka/tracker/docs/plans/backend-sync/03-local-storage-and-recovery.md) | Safe IndexedDB upgrade, transactional outbox and export/restore | 1 | 1C |
 | [4. HTTPS synchronization API](/Users/karinaibragimova/Desktop/papka/tracker/docs/plans/backend-sync/04-https-sync-api.md) | Revision-checked push, paginated pull and resumable import endpoints | 1, 2 | 2A, 2B, backend part of 3A |
 | [5. Angular integration and first import](/Users/karinaibragimova/Desktop/papka/tracker/docs/plans/backend-sync/05-angular-integration-and-import.md) | Account UI, coordinator, safe merge and transport transition | 2, 3, 4 | 2C, remaining 3A, 3B |
-| [6. Production rollout](/Users/karinaibragimova/Desktop/papka/tracker/docs/plans/backend-sync/06-production-rollout.md) | Secure deployment, recovery procedures and verified pilot | 1–5 | 4A, 4B; follow-up boundary for 5 |
+
+After stage 5, publish the MVP with synchronization enabled using the [publication checklist](mvp-publication.md). Verify the hosted build with test accounts. User invitations are outside this publication.
 
 Following the numbered order is sufficient. Stages 2 and 3 have no dependency on each other; stage 4 does not require the Angular storage implementation.
 

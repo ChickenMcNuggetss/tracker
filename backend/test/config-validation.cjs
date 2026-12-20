@@ -18,7 +18,13 @@ const valid = {
 };
 
 assert.equal(validateEnvironment(valid).nodeEnv, 'production');
+assert.equal(validateEnvironment(valid).syncApiEnabled, false);
 assert.equal(validateEnvironment({ ...valid, MAIL_TRANSPORT: 'disabled', SMTP_HOST: '', SMTP_USER: '', SMTP_PASSWORD: '', MAIL_FROM: '' }).mailTransport, 'disabled');
+const productionSync = { ...valid, AUTH_ENABLED: 'true', SYNC_API_ENABLED: 'true', MAIL_TRANSPORT: 'disabled',
+  SMTP_HOST: '', SMTP_USER: '', SMTP_PASSWORD: '', MAIL_FROM: '' };
+assert.equal(validateEnvironment(productionSync).syncApiEnabled, true);
+assert.throws(() => validateEnvironment({ ...productionSync, AUTH_ENABLED: 'false' }), /requires AUTH_ENABLED/);
+assert.throws(() => validateEnvironment({ ...productionSync, DATABASE_URL: '' }), /Missing DATABASE_URL/);
 for (const [name, changes] of Object.entries({
   missingDb: { DATABASE_URL: '' },
   disabledTls: { DATABASE_URL: valid.DATABASE_URL + '?sslmode=disable' },
@@ -36,7 +42,6 @@ for (const [name, changes] of Object.entries({
   reusedSecret: { RATE_LIMIT_HMAC_SECRET: 'b'.repeat(32) },
   invalidLimit: { SYNC_MAX_MUTATIONS: '101' },
   invalidLease: { SESSION_IDLE_SECONDS: '2592001' },
-  incompleteSyncInProduction: { AUTH_ENABLED: 'true', SYNC_API_ENABLED: 'true' },
   excessiveAccounts: { ACCOUNT_LIMIT: '101' },
   excessiveAccountBytes: { SYNC_ACCOUNT_BYTES_LIMIT: '104857601' },
   invalidPause: { SYNC_WRITES_PAUSED: 'perhaps' },

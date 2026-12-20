@@ -26,7 +26,7 @@ Proposed: `backend/src/tracker/`, `backend/src/sync/`, `backend/src/imports/`, c
 
 ## Verification and completion
 
-**Status: local API verification completed (2026-11-04).** [The work report](stage-4-work-2026-11-02.md) records the tested boundaries, recovery path and remaining release work. The agreed import contract commits each batch separately and verifies the manifest only at completion. Stage 5 must implement the documented client recovery flow. Production still rejects the sync flag; Stage 3 device/offline/accessibility work, the real proxy chain and operational release checks remain open.
+**Status — local API verification completed on 4 November 2026.** [The work report](stage-4-work-2026-11-02.md) records the tested boundaries and recovery path. The import contract commits each batch separately and verifies the manifest at completion. Stage 5 accepted the client recovery flow. [MVP publication](mvp-publication.md) covers verification on the hosted API.
 
 Use unit tests and real PostgreSQL integration tests for repeated delivery, hash mismatch, concurrent revisions, both delete/update orders, tombstone restore, batch rollback and response loss. Verify import retry/disposition counts, foreign-account IDs/cursors, bigint serialization and pagination while rows change beyond the current range. Inject interruptions before commit and after commit/before response.
 
@@ -34,4 +34,4 @@ The API is complete when retries do not duplicate changes, stale writes preserve
 
 ## Migration and rollback
 
-Keep endpoints gated for production until the frontend migration is ready. Preserve receipts/tombstones across redeployments. A database restore requires session invalidation and epoch rotation before clients resume. Do not purge metadata or change conflict rules as part of routine rollback.
+Enable sync explicitly when publishing the MVP. Preserve receipts and tombstones across redeployments. A database restore requires session invalidation and epoch rotation before clients resume. Do not purge metadata or change conflict rules as part of routine rollback.

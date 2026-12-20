@@ -95,7 +95,6 @@ export function validateEnvironment(source: NodeJS.ProcessEnv = process.env): En
   const registrationPaused = choice(source, 'REGISTRATION_PAUSED', ['true', 'false'] as const, 'false') === 'true';
   const syncWritesPaused = choice(source, 'SYNC_WRITES_PAUSED', ['true', 'false'] as const, 'false') === 'true';
   if (syncApiEnabled && !authEnabled) throw new Error('SYNC_API_ENABLED requires AUTH_ENABLED');
-  if (syncApiEnabled && production) throw new Error('Sync API is not ready for production');
   const databaseUrl = source.DATABASE_URL ?? '';
   if (production && !databaseUrl) throw new Error('Missing DATABASE_URL');
   if (databaseUrl) {
