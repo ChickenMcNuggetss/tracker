@@ -5,15 +5,19 @@ import type { SyncChangeRecord, SyncConflictRecord } from '../db/tracker-db';
 import type { SyncChange } from './sync-protocol';
 import { mockDbEvents } from '../../../../test-support/mock-db-events';
 
-const { pendingRecords, conflictRecords, conflictUpdate } = vi.hoisted(() => ({
+const { pendingRecords, conflictRecords, conflictUpdate, peerBinding } = vi.hoisted(() => ({
   pendingRecords: [] as SyncChangeRecord[],
   conflictRecords: [] as SyncConflictRecord[],
   conflictUpdate: vi.fn(),
+  peerBinding: vi.fn(),
 }));
 
 vi.mock('../db/tracker-db', async () => ({
   db: {
     ...(await import('../../../../test-support/mock-db-events')).mockDbEvents,
+    tables: [],
+    accountBinding: { get: peerBinding },
+    transaction: async (_mode: string, _tables: unknown, work: () => Promise<unknown>) => work(),
     table: (name: string) => {
       if (name === 'syncMetadata') {
         return { get: vi.fn().mockResolvedValue(undefined) };
@@ -78,6 +82,7 @@ describe('SyncStorageService', () => {
     mockDbEvents.clear();
     localStorage.clear();
     conflictUpdate.mockReset().mockResolvedValue(1);
+    peerBinding.mockReset().mockResolvedValue(undefined);
     pendingRecords.splice(0, pendingRecords.length,
       {
         ...baseChange,
@@ -130,6 +135,17 @@ describe('SyncStorageService', () => {
       expect(service.pendingChanges().map((change) => change.kind)).toEqual(['logEntry']);
     });
     expect((await service.getPendingChanges()).map((change) => change.kind)).toEqual(['logEntry']);
+  });
+
+  it.each([
+    { userId: 'account-a', transportMode: 'https' },
+    { userId: null, transportMode: 'https' },
+  ])('rejects peer writes after account binding, including after logout', async (binding) => {
+    peerBinding.mockResolvedValue(binding);
+    const service = TestBed.inject(SyncStorageService);
+    await expect(service.applyRemoteChange(baseChange)).rejects.toThrow('PEER_TRANSPORT_DISABLED');
+    await expect(service.applySnapshot({ datasetVersion: 1, createdAt: baseChange.createdAt, deviceId: 'remote', entities: [], tombstones: [] }))
+      .rejects.toThrow('PEER_TRANSPORT_DISABLED');
   });
 
   it.each(['local', 'remote'] as const)('records a %s conflict resolution', async (resolution) => {

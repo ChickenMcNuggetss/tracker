@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ProfileComponent } from "./components/profile/profile";
-import { SyncPanelComponent } from '../../shared/components/sync-panel/sync-panel.component';
+import { ImportPanel } from './components/import-panel/import-panel';
 import { RecoveryPanelComponent } from '../../shared/components/recovery-panel/recovery-panel.component';
+import { ConflictPanel } from './components/conflict-panel/conflict-panel';
 
 @Component({
   selector: 'app-profile-page',
-  imports: [ProfileComponent, SyncPanelComponent, RecoveryPanelComponent],
+  imports: [ProfileComponent, RecoveryPanelComponent, ImportPanel, ConflictPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })

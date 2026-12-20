@@ -1,0 +1,7 @@
+.account-card { max-width: 32rem; margin: 2rem auto; padding: 1.5rem; }
+form { display: grid; gap: .75rem; }
+input, button, a { font: inherit; }
+input, button { padding: .7rem; }
+button, a { margin: .5rem .5rem .5rem 0; }
+
+.field-error { margin: 0; color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }

@@ -81,6 +81,8 @@ export function createOpenApiDocument(app: INestApplication) {
       mutationId: { type: 'string', format: 'uuid' }, outcome: { type: 'string', enum: ['applied', 'noop', 'conflict', 'rejected'] },
       acceptedRevision: { $ref: '#/components/schemas/Revision' }, error: { $ref: '#/components/schemas/ApiError' },
       current: { $ref: '#/components/schemas/SyncItem' },
+      importDisposition: { type: 'string', enum: ['accepted', 'excluded', 'unresolved'] },
+      resolvedByMutationId: { type: 'string', format: 'uuid' },
     } },
     PushResponse: { type: 'object', additionalProperties: false,
       required: ['requestId', 'epoch', 'currentRevision', 'results'], properties: {

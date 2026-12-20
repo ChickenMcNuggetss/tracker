@@ -1675,6 +1675,18 @@
           },
           "current": {
             "$ref": "#/components/schemas/SyncItem"
+          },
+          "importDisposition": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "excluded",
+              "unresolved"
+            ]
+          },
+          "resolvedByMutationId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import {
   TranslateLoader,
@@ -10,6 +11,7 @@ import {
 import { ProfileSettings } from '../../../../core/services/profile-settings';
 import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
 import { ProfileComponent } from './profile';
+import { AccountConfirmationChangedError, AccountService } from '../../../../core/account/account.service';
 
 class TestTranslateLoader extends TranslateLoader {
   override getTranslation() {
@@ -38,13 +40,19 @@ describe('ProfileComponent', () => {
   const saveProfileSettings = vi.fn().mockResolvedValue(undefined);
   const saveCycleSettings = vi.fn().mockResolvedValue(undefined);
   const resolvedSettings = signal({ cycleLength: 30, periodLength: 6 });
+  const accountSession = signal<{ user: { id: string; email: string } } | null>(null);
+  const deleteAccount = vi.fn();
 
   beforeEach(async () => {
     saveProfileSettings.mockClear();
     saveCycleSettings.mockClear();
+    accountSession.set(null);
+    deleteAccount.mockReset();
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
+        provideRouter([]),
+        { provide: AccountService, useValue: { session: accountSession, deleteAccount } },
         provideTranslateService({
           loader: provideTranslateLoader(() => new TestTranslateLoader()),
           fallbackLang: 'en',
@@ -96,5 +104,34 @@ describe('ProfileComponent', () => {
     fixture.componentInstance.toggleTheme();
 
     expect(saveProfileSettings).toHaveBeenCalledWith('en', 'light');
+  });
+
+  it('requires new confirmation when the displayed session changes after opening deletion', async () => {
+    const fixture = TestBed.createComponent(ProfileComponent);
+    accountSession.set({ user: { id: 'account-a', email: 'a@example.test' } });
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.toggleDelete();
+    component.deleteForm.controls.password.setValue('same password');
+    accountSession.set({ user: { id: 'account-b', email: 'b@example.test' } });
+    await component.deleteAccount();
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(component.deleting()).toBe(false);
+    expect(component.deleteForm.controls.password.value).toBe('');
+    expect(component.accountMessage()).toBe('Account.ConfirmationChanged');
+  });
+
+  it('clears the password and closes deletion when the service detects a changed account', async () => {
+    const fixture = TestBed.createComponent(ProfileComponent);
+    accountSession.set({ user: { id: 'account-a', email: 'a@example.test' } });
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.toggleDelete();
+    component.deleteForm.controls.password.setValue('same password');
+    deleteAccount.mockRejectedValueOnce(new AccountConfirmationChangedError());
+    await component.deleteAccount();
+    expect(component.deleting()).toBe(false);
+    expect(component.deleteForm.controls.password.value).toBe('');
+    expect(component.accountMessage()).toBe('Account.ConfirmationChanged');
   });
 });

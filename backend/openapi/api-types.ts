@@ -439,6 +439,10 @@ export interface components {
             acceptedRevision?: components["schemas"]["Revision"];
             error?: components["schemas"]["ApiError"];
             current?: components["schemas"]["SyncItem"];
+            /** @enum {string} */
+            importDisposition?: "accepted" | "excluded" | "unresolved";
+            /** Format: uuid */
+            resolvedByMutationId?: string;
         };
         PushResponse: {
             /** Format: uuid */

@@ -357,6 +357,20 @@ export class SyncStorageService {
   async applyRemoteChange<K extends SyncEntityKind>(
     change: SyncChange<K>,
   ): Promise<{ applied: boolean; conflict: SyncConflict<SyncEntityKind> | null }> {
+    return db.transaction('rw', db.tables, async () => {
+      await this.assertPeerWriteAllowed();
+      return this.applyRemoteChangeInTransaction(change);
+    });
+  }
+
+  private async assertPeerWriteAllowed(): Promise<void> {
+    const binding = await db.accountBinding.get('binding');
+    if (binding?.userId || binding?.transportMode === 'https') throw new Error('PEER_TRANSPORT_DISABLED');
+  }
+
+  private async applyRemoteChangeInTransaction<K extends SyncEntityKind>(
+    change: SyncChange<K>,
+  ): Promise<{ applied: boolean; conflict: SyncConflict<SyncEntityKind> | null }> {
     if (!this.isCalendarKind(change.kind)) {
       return { applied: false, conflict: null };
     }
@@ -472,12 +486,19 @@ export class SyncStorageService {
   }
 
   async applySnapshot(snapshot: SyncSnapshot): Promise<{ applied: number; conflicts: number }> {
+    return db.transaction('rw', db.tables, async () => {
+      await this.assertPeerWriteAllowed();
+      return this.applySnapshotInTransaction(snapshot);
+    });
+  }
+
+  private async applySnapshotInTransaction(snapshot: SyncSnapshot): Promise<{ applied: number; conflicts: number }> {
     let applied = 0;
     let conflicts = 0;
 
     for (const entity of snapshot.entities) {
       const remoteChange = this.entityToChange(entity);
-      const result = await this.applyRemoteChange(remoteChange);
+      const result = await this.applyRemoteChangeInTransaction(remoteChange);
 
       if (result.applied) {
         applied += 1;
@@ -488,7 +509,7 @@ export class SyncStorageService {
 
     for (const tombstone of snapshot.tombstones) {
       const remoteChange = this.tombstoneToChange(tombstone);
-      const result = await this.applyRemoteChange(remoteChange);
+      const result = await this.applyRemoteChangeInTransaction(remoteChange);
 
       if (result.applied) {
         applied += 1;

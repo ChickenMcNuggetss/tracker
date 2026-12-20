@@ -101,6 +101,7 @@ export interface AccountBindingRecord {
 export interface ServerSyncStateRecord {
   userId: string; epoch: string | null; cursor: string; targetRevision: string | null;
   lastSuccessfulSyncAt: string | null; bootstrapState: string; leaseOwner?: string; leaseExpiresAt?: string;
+  bootstrapOrigin?: 'empty-device'; workspaceId?: string; installationId?: string;
 }
 export interface ServerEntityRecord {
   userId: string; kind: ServerEntityKind; entityId: string; revision: string;
@@ -111,9 +112,14 @@ export interface ServerOutboxRecord {
   entityId: string; operation: 'upsert' | 'delete'; expectedRevision: string | null;
   payload: unknown | null; predecessorMutationId: string | null; localSequence: number;
   importId: string | null; itemId: string | null;
-  status: 'draft' | 'pending' | 'sending' | 'acknowledged' | 'conflict' | 'rejected';
+  status: 'draft' | 'pending' | 'sending' | 'acknowledged' | 'conflict' | 'rejected' | 'superseded' | 'excluded';
   attempts: number; nextAttemptAt: string | null; lastErrorCode: string | null;
   lastErrorFields: string[]; acknowledgedRevision: string | null;
+  /** Server deletion state at expectedRevision; null means not known or not yet resolved. */
+  baseDeleted?: boolean | null;
+  frozenMutation?: import('../account/api-types').components['schemas']['Mutation'];
+  frozenEpoch?: string;
+  serverResult?: import('../account/api-types').components['schemas']['MutationResult'];
 }
 export interface ServerConflictRecord {
   conflictId: string; userId: string; workspaceId: string; mutationId: string;
@@ -124,10 +130,30 @@ export interface ServerConflictRecord {
 export interface LocalImportRecord {
   importId: string; workspaceId: string; userId: string | null; manifestHash: string; count: number;
   state: string; progress: number; sourceVersion: number; exportedBackupAt: string | null; completedAt: string | null;
+  epoch?: string; installationId?: string; localSequenceBoundary?: number;
+  manifest?: Array<{ itemId: string; mutationId: string; requestHash: string }>;
+  recoveryOf?: string;
+  recoveryBases?: Array<{ kind: ServerEntityKind; entityId: string; revision: string | null; deleted: boolean }>;
+  recoveryExcluded?: Array<{ kind: ServerEntityKind; entityId: string; operation: 'upsert' | 'delete'; payload: unknown | null }>;
 }
 export interface LocalImportItemRecord {
   importId: string; itemId: string; kind: ServerEntityKind; entityId: string; operation: 'upsert' | 'delete';
   payload: unknown | null; validation: string; mutationId: string; status: string; acknowledgedRevision: string | null;
+  frozenMutation?: import('../account/api-types').components['schemas']['Mutation'];
+  serverResult?: import('../account/api-types').components['schemas']['MutationResult'];
+  /** Receipt recovered by replay; it never replaces the originally stored result. */
+  recoveredReceipt?: import('../account/api-types').components['schemas']['MutationResult'];
+  receiptRecoveryChecked?: boolean;
+  /** Immutable review attempts, separate from the original manifest mutation. */
+  reviewAttempts?: ImportReviewAttempt[];
+  exclusion?: { reasonCode: 'USER_EXCLUDED'; confirmed: boolean };
+}
+
+export interface ImportReviewAttempt {
+  choice: 'local' | 'server';
+  mutation: import('../account/api-types').components['schemas']['Mutation'];
+  requestHash: string;
+  result?: import('../account/api-types').components['schemas']['MutationResult'];
 }
 
 export interface SyncTombstoneRecord {

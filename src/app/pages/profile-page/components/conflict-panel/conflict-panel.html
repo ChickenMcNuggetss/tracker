@@ -1,0 +1,30 @@
+@if (conflicts().length) {
+  <section class="conflict-panel" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">{{ 'Conflict.Title' | translate }}</h2>
+    <p>{{ 'Conflict.Explanation' | translate }}</p>
+    @for (item of conflicts(); track item.conflict.conflictId) {
+      <article>
+        <h3 #conflictHeading tabindex="-1">{{ ('Conflict.Kind.' + item.conflict.kind) | translate }} @if (item.conflict.kind !== 'cycleSettings') { — {{ item.conflict.entityId }} }</h3>
+        <div class="versions">
+          <section [attr.aria-label]="'Conflict.Local' | translate">
+            <h4>{{ 'Conflict.Local' | translate }}</h4>
+            @if (item.conflict.localCandidate === null) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+            @else { <dl>@for (field of item.local; track field.label) {
+              <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+            }</dl> }
+            <button type="button" [disabled]="busy()" (click)="choose(item.conflict, 'local')">{{ 'Conflict.UseLocal' | translate }}</button>
+          </section>
+          <section [attr.aria-label]="'Conflict.Server' | translate">
+            <h4>{{ 'Conflict.Server' | translate }}</h4>
+            @if (item.conflict.serverDeletedAt !== null) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+            @else { <dl>@for (field of item.server; track field.label) {
+              <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+            }</dl> }
+            <button type="button" [disabled]="busy()" (click)="choose(item.conflict, 'server')">{{ 'Conflict.UseServer' | translate }}</button>
+          </section>
+        </div>
+      </article>
+    }
+  </section>
+}
+<p #conflictStatus role="status" aria-live="polite" tabindex="-1">{{ message() | translate }}</p>

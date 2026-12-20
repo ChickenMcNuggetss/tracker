@@ -15,6 +15,8 @@ The [MVP launch plan](../mvp-launch-status.md) now controls release scope, archi
 
 Following the numbered order is sufficient. Stages 2 and 3 have no dependency on each other; stage 4 does not require the Angular storage implementation.
 
+Stage 5 follows the owner's sufficient-MVP scope confirmed on 2026-11-04: one sign-in/registration screen, account actions in the existing profile, safe first import, one foreground coordinator and simple conflict choices. Its [model task](stage-5-model-task.md) uses existing API and storage services. Additional sync dashboards, device management and merge editors are excluded.
+
 ## Rules shared by every stage
 
 - Implement only the selected stage and its verification; leave later features gated.

@@ -1,0 +1,22 @@
+<main class="account-card">
+  <h1>{{ (registerMode() ? 'Account.Register' : 'Account.SignIn') | translate }}</h1>
+  <p>{{ 'Account.PasswordWarning' | translate }}</p>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="account-email">{{ 'Account.Email' | translate }}</label>
+    <input id="account-email" type="email" formControlName="email" autocomplete="email" required [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'account-email-error' : null" />
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <p id="account-email-error" class="field-error">{{ (form.controls.email.hasError('required') ? 'Account.EmailRequired' : 'Account.EmailInvalid') | translate }}</p>
+    }
+    <label for="account-password">{{ 'Account.Password' | translate }}</label>
+    <input id="account-password" type="password" formControlName="password" [attr.autocomplete]="registerMode() ? 'new-password' : 'current-password'" [attr.required]="registerMode() ? '' : null" [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-help account-password-error' : 'password-help'" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+    <p id="password-help">{{ (registerMode() ? 'Account.PasswordHelp' : 'Account.LoginPasswordHelp') | translate }}</p>
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <p id="account-password-error" class="field-error">{{ (registerMode() ? 'Account.RegisterPasswordInvalid' : 'Account.LoginPasswordInvalid') | translate }}</p>
+    }
+    <button type="submit" [disabled]="busy()">{{ (registerMode() ? 'Account.Register' : 'Account.SignIn') | translate }}</button>
+  </form>
+  <p role="status" aria-live="polite">{{ message() | translate }}</p>
+  <app-bootstrap-panel />
+  <button type="button" (click)="toggleMode()">{{ (registerMode() ? 'Account.UseSignIn' : 'Account.UseRegister') | translate }}</button>
+  <a routerLink="/home">{{ 'Account.ContinueLocal' | translate }}</a>
+</main>

@@ -9,7 +9,9 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "contracts:copy": "cp backend/openapi/api-types.ts src/app/core/account/api-types.d.ts",
+    "proxy:local": "node scripts/dev-https-proxy.mjs"
   },
   "prettier": {
     "printWidth": 100,

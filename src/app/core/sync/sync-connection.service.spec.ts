@@ -94,6 +94,33 @@ describe('SyncConnectionService', () => {
     vi.useRealTimers();
   });
 
+  it('waits for an in-flight incoming snapshot before disconnect completes', async () => {
+    const service = TestBed.inject(SyncConnectionService);
+    const connection = createConnection();
+    let finishWrite!: (result: { applied: number; conflicts: number }) => void;
+    storage.applySnapshot.mockReturnValue(new Promise(resolve => { finishWrite = resolve; }));
+    service.attach(connection as unknown as DataConnection, 'device-a');
+    connection.emit('open');
+    connection.emit('data', createHandshakeMessage({
+      deviceId: 'device-a', peerId: 'device-z', datasetVersion: 1,
+      supportedKinds: ['periodDay', 'cycleSettings', 'logEntry'], sessionId: 'remote-session',
+    }));
+    await flushAsyncWork();
+    connection.emit('data', createSnapshotMessage({
+      deviceId: 'device-a', peerId: 'device-z', sessionId: 'remote-session', snapshotId: 'remote-snapshot',
+      snapshot: { ...emptySnapshot, deviceId: 'device-a' },
+    }));
+    await flushAsyncWork();
+    expect(storage.applySnapshot).toHaveBeenCalledOnce();
+    let finished = false;
+    const disconnected = service.disconnect().then(() => { finished = true; });
+    await flushAsyncWork();
+    expect(finished).toBe(false);
+    finishWrite({ applied: 0, conflicts: 0 });
+    await disconnected;
+    expect(finished).toBe(true);
+  });
+
   it('moves from open through handshake to acknowledged sync completion', async () => {
     const service = TestBed.inject(SyncConnectionService);
     const connection = createConnection();

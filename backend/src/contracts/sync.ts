@@ -54,6 +54,8 @@ export interface MutationResult {
   acceptedRevision?: Revision;
   error?: ApiError;
   current?: SyncItem;
+  importDisposition?: 'accepted' | 'excluded' | 'unresolved';
+  resolvedByMutationId?: string;
 }
 
 export interface PushResponse {

@@ -1,10 +1,13 @@
-import { computed, Service, inject, signal } from '@angular/core';
+import { computed, DestroyRef, Service, inject, signal } from '@angular/core';
 import Peer, { type DataConnection } from 'peerjs';
 import { SyncStorageService } from './sync-storage.service';
 import { SyncConnectionService } from './sync-connection.service';
 import type { SyncStatus } from './sync-protocol';
 import { environment } from '../../../environments/environment';
 import { AccountBindingService } from '../db/account-binding.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { from } from 'rxjs';
+import { acquirePeerLease, listenForPeerStop } from './peer-barrier';
 
 export const PEER_ID_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?$/;
 const CONNECTION_TIMEOUT_MS = 15_000;
@@ -43,13 +46,22 @@ export class PeerSyncService {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private manualDisconnect = false;
   private unloadCleanupRegistered = false;
+  private peerWorkspaceId: string | null = null;
+  private releasePeerLease: (() => void) | null = null;
+  private peerGeneration = 0;
 
   constructor() {
     this.registerUnloadCleanup();
+    const stopListening = listenForPeerStop(workspaceId => {
+      if (workspaceId === this.peerWorkspaceId) void this.disconnect();
+    });
+    inject(DestroyRef).onDestroy(() => { stopListening(); void this.disconnect(); });
+    from(this.binding.watchPeerAllowed()).pipe(takeUntilDestroyed()).subscribe((allowed) => {
+      if (!allowed) void this.disconnect();
+    });
   }
 
   async start(): Promise<void> {
-    await this.binding.assertPeerAllowed();
     if (this.peer) {
       return;
     }
@@ -58,7 +70,24 @@ export class PeerSyncService {
       return this.startPromise;
     }
 
-    this.startPromise = this.initializePeer();
+    const generation = this.peerGeneration;
+    this.startPromise = (async () => {
+      await this.binding.assertPeerAllowed();
+      if (navigator.locks && !this.releasePeerLease) {
+        const workspace = await this.binding.getOrCreate();
+        const release = await acquirePeerLease(workspace.workspaceId);
+        if (generation !== this.peerGeneration) { release(); throw new Error('PEER_STOP_IN_PROGRESS'); }
+        this.releasePeerLease = release;
+        this.peerWorkspaceId = workspace.workspaceId;
+      }
+      try {
+        await this.binding.assertPeerAllowed();
+        await this.initializePeer(generation);
+      } catch (error) {
+        this.releasePeerLease?.(); this.releasePeerLease = null; this.peerWorkspaceId = null;
+        throw error;
+      }
+    })();
     try {
       await this.startPromise;
     } finally {
@@ -66,8 +95,9 @@ export class PeerSyncService {
     }
   }
 
-  private async initializePeer(): Promise<void> {
+  private async initializePeer(generation: number): Promise<void> {
     await this.storage.ensureInitialized();
+    if (generation !== this.peerGeneration) throw new Error('PEER_STOP_IN_PROGRESS');
 
     this.manualDisconnect = false;
     this.status.set('initializing');
@@ -296,14 +326,15 @@ export class PeerSyncService {
     }
   }
 
-  disconnect(): void {
+  async disconnect(): Promise<void> {
+    ++this.peerGeneration;
     this.manualDisconnect = true;
     this.clearConnectionTimer();
     this.requestedPeerId = null;
     this.rejectReadiness(new Error('PeerJS was disconnected.'));
     this.peerReady = null;
     this.pendingConnection.set(null);
-    this.connectionService.disconnect();
+    const disconnected = this.connectionService.disconnect();
 
     if (this.peer) {
       this.peer.destroy();
@@ -316,6 +347,10 @@ export class PeerSyncService {
     }
 
     this.status.set('disconnected');
+    const release = this.releasePeerLease;
+    this.releasePeerLease = null;
+    this.peerWorkspaceId = null;
+    try { await disconnected; } finally { release?.(); }
   }
 
   private registerUnloadCleanup(): void {

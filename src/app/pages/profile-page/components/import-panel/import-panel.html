@@ -1,0 +1,150 @@
+@if (account.session(); as session) {
+  <section class="import-panel" aria-labelledby="import-title">
+    <h2 id="import-title">{{ 'Import.Title' | translate }}</h2>
+    <p>{{ 'Import.Account' | translate }}: {{ session.user.email }}</p>
+    @if (view(); as data) {
+      @if (data.mismatch) {
+        <p role="alert">{{ 'Import.AccountMismatch' | translate }}</p>
+      } @else if (data.bootstrap) {
+        <p>{{ (data.bootstrap === 'downloading' ? 'Bootstrap.Progress' : 'Bootstrap.Complete') | translate }}</p>
+        <p role="status" aria-live="polite">{{ 'Import.SyncStatus.' + sync.status() | translate }}</p>
+        @if (sync.status() === 'waiting' || sync.status() === 'error' || sync.status() === 'review') {
+          <button type="button" (click)="sync.retry()">{{ 'Import.SyncRetry' | translate }}</button>
+        }
+      } @else if (data.item; as item) {
+        <p>{{ 'Import.Progress' | translate: { done: item.progress, count: item.count } }}</p>
+        @if (item.state === 'queue_reconciled') {
+          <p>{{ 'Import.Completed' | translate }}</p>
+          @if (data.excluded) { <p>{{ 'Import.ExcludedRetained' | translate }}</p> }
+          <p role="status" aria-live="polite">{{ 'Import.SyncStatus.' + sync.status() | translate }}</p>
+          @if (sync.status() === 'waiting' || sync.status() === 'error' || sync.status() === 'review') {
+            <button type="button" (click)="sync.retry()">{{ 'Import.SyncRetry' | translate }}</button>
+          }
+        } @else if (item.state === 'needs_review') {
+          <p>{{ 'Import.NeedsReview' | translate }}</p>
+          <label><input type="checkbox" [formControl]="resumeOldTabs" /> {{ 'Import.OldTabs' | translate }}</label>
+          @for (review of data.reviewItems; track review.row.itemId) {
+            <section [attr.aria-label]="('Conflict.Kind.' + review.row.kind) | translate">
+              <h3>{{ ('Conflict.Kind.' + review.row.kind) | translate }} @if (review.row.kind !== 'cycleSettings') { — {{ review.row.entityId }} }</h3>
+              @if (review.rejected) {
+                <p>{{ 'Import.RejectedLocalOnly' | translate }}</p>
+                @if (review.row.exclusion && !review.row.exclusion.confirmed) {
+                  <p>{{ 'Import.DecisionPending' | translate }}</p>
+                  <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="resume()">{{ 'Import.Resume' | translate }}</button>
+                } @else {
+                  <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="excludeImport(review.row)">{{ 'Import.ExcludeRejected' | translate }}</button>
+                }
+              } @else if (review.pending) {
+                <p>{{ 'Import.DecisionPending' | translate }}</p>
+                <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="resume()">{{ 'Import.Resume' | translate }}</button>
+              } @else if (review.current; as current) {
+                <h4>{{ 'Import.SnapshotVersion' | translate }}</h4>
+                <p>{{ 'Import.LaterEditsRetained' | translate }}</p>
+                @if (review.row.frozenMutation?.payload === null) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                @else { <dl>@for (field of review.local; track field.label) {
+                  <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                }</dl> }
+                <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="chooseImport(review.row, 'local')">{{ 'Conflict.UseLocal' | translate }}</button>
+                <h4>{{ 'Conflict.Server' | translate }}</h4>
+                @if (current.deletedAt !== null) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                @else { <dl>@for (field of review.server; track field.label) {
+                  <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                }</dl> }
+                <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="chooseImport(review.row, 'server')">{{ 'Conflict.UseServer' | translate }}</button>
+              } @else {
+                <p role="alert">{{ 'Import.ReviewUnavailable' | translate }}</p>
+              }
+            </section>
+          }
+        } @else if (item.state === 'manifest_mismatch') {
+          <p role="alert">{{ 'Import.ManifestMismatch' | translate }}</p>
+          <button type="button" [disabled]="busy()" (click)="inspectMismatch()">{{ 'Import.InspectRecovery' | translate }}</button>
+          @if (inspection(); as result) {
+            <p>{{ 'Import.ServerProgress' | translate: { done: result.processed, count: result.expected } }}</p>
+            <p>{{ 'Import.ServerOutcomes' | translate: { accepted: result.accepted, conflicts: result.conflicts, rejected: result.rejected, excluded: result.excluded } }}</p>
+            <p>{{ (result.originalSetValid ? 'Import.OriginalSetValid' : 'Import.OriginalSetMissing') | translate }}</p>
+            @if (result.processed === result.expected) { <p>{{ 'Import.FullyProcessedMismatch' | translate }}</p> }
+          }
+          <label for="import-recovery-file">{{ 'Import.OriginalBackupFile' | translate }}</label>
+          <input id="import-recovery-file" type="file" accept="application/json,.json" (change)="selectRecoveryFile($event)" />
+          <label><input type="checkbox" [formControl]="resumeOldTabs" /> {{ 'Import.OldTabs' | translate }}</label>
+          @if (inspection(); as result) {
+            @if (result.processed === result.expected) {
+              <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="recoverReceipts()">{{ 'Import.RecoverReceipts' | translate }}</button>
+            }
+          }
+          <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="compareMismatch()">{{ 'Import.CompareRecovery' | translate }}</button>
+          @if (comparison(); as result) {
+            <p>{{ 'Import.ComparedRevision' | translate: { revision: result.headRevision } }}</p>
+            <p>{{ 'Import.RecoveryReadOnly' | translate }}</p>
+            @for (row of comparisonRows(); track row.kind + ':' + row.entityId) {
+              <section [attr.aria-label]="('Conflict.Kind.' + row.kind) | translate">
+                <h3>{{ ('Conflict.Kind.' + row.kind) | translate }} @if (row.kind !== 'cycleSettings') { — {{ row.entityId }} }</h3>
+                @if (row.decisionUnknown) { <p role="alert">{{ (row.resolvedBodyMissing ? 'Import.RecoveryResolvedBodyMissing' : 'Import.RecoveryDispositionUnknown') | translate }}</p> }
+                @if (row.hasSnapshot) {
+                  <h4>{{ 'Import.SnapshotVersion' | translate }}</h4>
+                  @if (row.localDeleted) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                  @else { <dl>@for (field of row.localFields; track field.label) {
+                    <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                  }</dl> }
+                }
+                @if (row.laterEdits) {
+                  <p>{{ 'Import.RecoveryLaterEdits' | translate: { count: row.laterEdits } }}</p>
+                  @for (change of row.changes; track change.sequence) {
+                    <h4>{{ 'Import.RecoveryEdit' | translate: { sequence: change.sequence } }}</h4>
+                    @if (change.deleted) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                    @else { <dl>@for (field of change.fields; track field.label) {
+                      <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                    }</dl> }
+                  }
+                }
+                @if (!row.decisionUnknown) {
+                  <h4>{{ (row.excluded ? 'Import.RecoveryExcluded' : 'Import.RecoveryCandidate') | translate }}</h4>
+                  @if (row.candidateDeleted) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                  @else { <dl>@for (field of row.candidateFields; track field.label) {
+                    <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                  }</dl> }
+                }
+                <h4>{{ 'Conflict.Server' | translate }}</h4>
+                @if (row.server; as server) {
+                  <p>{{ 'Import.ServerRevision' | translate: { revision: server.revision } }}</p>
+                  @if (server.deletedAt !== null) { <p>{{ 'Conflict.Deleted' | translate }}</p> }
+                  @else { <dl>@for (field of row.serverFields; track field.label) {
+                    <dt>{{ field.label | translate }}</dt><dd>@for (value of field.values; track $index; let last = $last) {{{ (field.translate ? (value | translate) : value) }}{{ last ? '' : ', ' }}}</dd>
+                  }</dl> }
+                } @else { <p>{{ 'Import.ServerAbsent' | translate }}</p> }
+              </section>
+            }
+            <label><input type="checkbox" [formControl]="transferConfirmed" /> {{ 'Import.ConfirmRecoveryTransfer' | translate }}</label>
+            <button type="button" [disabled]="busy() || resumeOldTabs.invalid || transferConfirmed.invalid || hasUnknownRecoveryDecisions()" (click)="startRecovery()">{{ 'Import.StartRecoveryTransfer' | translate }}</button>
+          }
+          <label><input type="checkbox" [formControl]="recoveryConfirmed" /> {{ 'Import.ConfirmOriginalRestore' | translate }}</label>
+          <button type="button" [disabled]="busy() || !recoveryFile() || resumeOldTabs.invalid || recoveryConfirmed.invalid" (click)="restoreOriginal()">{{ 'Import.RestoreOriginal' | translate }}</button>
+        } @else {
+          <label><input type="checkbox" [formControl]="resumeOldTabs" /> {{ 'Import.OldTabs' | translate }}</label>
+          <button type="button" [disabled]="busy() || resumeOldTabs.invalid" (click)="resume()">{{ 'Import.Resume' | translate }}</button>
+        }
+        <button type="button" [disabled]="busy()" (click)="exportBackup()">{{ 'Import.Export' | translate }}</button>
+      } @else {
+        <p>{{ 'Import.Count' | translate: { count: data.count } }}</p>
+        @if (data.count === 0) {
+          <p>{{ 'Import.Empty' | translate }}</p>
+        } @else {
+          <button type="button" [disabled]="busy()" (click)="exportBackup()">{{ 'Import.Export' | translate }}</button>
+          <form [formGroup]="consent" (ngSubmit)="start()">
+            <label><input type="checkbox" formControlName="saved" /> {{ 'Import.Saved' | translate }}</label>
+            <label><input type="checkbox" formControlName="oldTabs" /> {{ 'Import.OldTabs' | translate }}</label>
+            <label><input type="checkbox" formControlName="upload" /> {{ 'Import.Consent' | translate }}</label>
+            <button type="submit" [disabled]="busy() || !exported() || consent.invalid">{{ 'Import.Start' | translate }}</button>
+          </form>
+          <p>{{ 'Import.ContinueLocal' | translate }}</p>
+        }
+      }
+    } @else if (storageError()) {
+      <p role="alert">{{ 'Import.StorageError' | translate }}</p>
+    } @else {
+      <p>{{ 'Import.Loading' | translate }}</p>
+    }
+    <p #importStatus role="status" aria-live="polite" tabindex="-1">{{ message() | translate }}</p>
+  </section>
+}

@@ -2,6 +2,27 @@
   <section class="profile-card" aria-labelledby="profile-title">
     <h1 id="profile-title" class="profile-eyebrow">{{ 'Profile' | translate }}</h1>
 
+    <section aria-labelledby="account-title">
+      <h2 id="account-title">{{ 'Account.Title' | translate }}</h2>
+      @if (account.session(); as session) {
+        <p>{{ session.user.email }}</p>
+        <p>{{ 'Account.SyncUnavailable' | translate }}</p>
+        <button type="button" [disabled]="accountBusy()" (click)="signOut()">{{ 'Account.SignOut' | translate }}</button>
+        <button type="button" [disabled]="accountBusy()" (click)="toggleDelete()" [attr.aria-expanded]="deleting()">{{ 'Account.Delete' | translate }}</button>
+        @if (deleting()) {
+          <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()">
+            <p>{{ 'Account.DeleteWarning' | translate }}</p>
+            <label for="delete-password">{{ 'Account.DeletePassword' | translate }}</label>
+            <input id="delete-password" type="password" autocomplete="current-password" formControlName="password" required />
+            <button type="submit" [disabled]="accountBusy()">{{ 'Account.ConfirmDelete' | translate }}</button>
+          </form>
+        }
+      } @else {
+        <a routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
+      }
+      <p role="status" aria-live="polite">{{ accountMessage() | translate }}</p>
+    </section>
+
     <section aria-labelledby="cycle-settings-title">
       <h2 id="cycle-settings-title">{{ 'CycleSettings' | translate }}</h2>
       <p class="profile-copy">{{ 'CycleSettingsDescription' | translate }}</p>

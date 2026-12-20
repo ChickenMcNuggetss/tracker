@@ -3,6 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { PeerSyncService } from './peer-sync.service';
 import { SyncStorageService } from './sync-storage.service';
 import { SyncConnectionService } from './sync-connection.service';
+import { AccountBindingService } from '../db/account-binding.service';
+import { Subject } from 'rxjs';
+import { withPeersStopped } from './peer-barrier';
 
 type Handler = (...args: unknown[]) => void;
 
@@ -67,6 +70,7 @@ function createConnection() {
 }
 
 describe('PeerSyncService', () => {
+  let peerAllowed: Subject<boolean>;
   let connectionService: {
     connectedPeerId: ReturnType<typeof signal<string | null>>;
     status: ReturnType<typeof signal>;
@@ -83,6 +87,7 @@ describe('PeerSyncService', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    peerAllowed = new Subject<boolean>();
     peerMocks.state.instances.length = 0;
     peerMocks.peerFactory.mockClear();
     peerMocks.state.nextConnection = createConnection();
@@ -113,6 +118,8 @@ describe('PeerSyncService', () => {
           },
         },
         { provide: SyncConnectionService, useValue: connectionService },
+        { provide: AccountBindingService, useValue: { assertPeerAllowed: vi.fn().mockResolvedValue(undefined),
+          getOrCreate: vi.fn().mockResolvedValue({ workspaceId: 'workspace' }), watchPeerAllowed: () => peerAllowed } },
       ],
     });
   });
@@ -120,13 +127,54 @@ describe('PeerSyncService', () => {
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('disconnects an active peer when another tab binds the workspace', async () => {
+    const service = TestBed.inject(PeerSyncService);
+    await service.start();
+    const peer = peerMocks.state.instances[0];
+    peerAllowed.next(false);
+    expect(peer.destroy).toHaveBeenCalledOnce();
+    expect(connectionService.disconnect).toHaveBeenCalledOnce();
+    expect(service.status()).toBe('disconnected');
+  });
+
+  it('holds the peer barrier until disconnect finishes draining', async () => {
+    const channels: Array<{ onmessage: ((event: { data: unknown }) => void) | null }> = [];
+    class FakeChannel {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      constructor(_name: string) { channels.push(this); }
+      postMessage(data: unknown) { for (const channel of channels) if (channel !== this) channel.onmessage?.({ data }); }
+      close() { const index = channels.indexOf(this); if (index >= 0) channels.splice(index, 1); }
+    }
+    let releaseShared!: () => void;
+    const released = new Promise<void>(resolve => { releaseShared = resolve; });
+    vi.stubGlobal('BroadcastChannel', FakeChannel);
+    vi.stubGlobal('navigator', { locks: { request: async (_name: string, options: { mode: string }, work: (lock: object) => Promise<unknown>) => {
+      if (options.mode === 'exclusive') await released;
+      const result = await work({});
+      if (options.mode === 'shared') releaseShared();
+      return result;
+    } } });
+    let finishDrain!: () => void;
+    connectionService.disconnect.mockReturnValueOnce(new Promise<void>(resolve => { finishDrain = resolve; }));
+    const service = TestBed.inject(PeerSyncService);
+    await service.start();
+    const bind = vi.fn(async () => undefined);
+    const pending = withPeersStopped('workspace', bind);
+    expect(connectionService.disconnect).toHaveBeenCalledOnce();
+    await Promise.resolve();
+    expect(bind).not.toHaveBeenCalled();
+    finishDrain();
+    await pending;
+    expect(bind).toHaveBeenCalledOnce();
   });
 
   it('waits for the PeerJS open event before connecting', async () => {
     const service = TestBed.inject(PeerSyncService);
     const connectPromise = service.connectToPeer('remote-peer');
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let index = 0; index < 8 && !peerMocks.state.instances.length; index++) await Promise.resolve();
     const peer = peerMocks.state.instances[0];
 
     expect(peer.connect).not.toHaveBeenCalled();

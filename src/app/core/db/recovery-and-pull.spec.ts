@@ -79,6 +79,28 @@ describe('recovery and pull transactions', () => {
     await expect(service.validate(await service.export())).rejects.toThrow('INVALID_BACKUP_ROW:serverOutbox');
   });
 
+  it('preserves a confirmed deletion base in backup and rejects an invalid base type', async () => {
+    const service = TestBed.inject(BackupService);
+    await db['serverOutbox'].put({ ...outbox, baseDeleted: true });
+    const backup = await service.export();
+    await service.validate(backup);
+    db.reset();
+    await service.restore(backup, 'restore');
+    expect((await db['serverOutbox'].get('mutation-1'))?.['baseDeleted']).toBe(true);
+    await db['serverOutbox'].put({ ...outbox, baseDeleted: ['true'] });
+    await expect(service.validate(await service.export())).rejects.toThrow('INVALID_BACKUP_ROW:serverOutbox');
+  });
+
+  it.each(['superseded', 'excluded'] as const)('exports and restores %s operations with their frozen requests', async status => {
+    const service = TestBed.inject(BackupService);
+    const archived = { ...outbox, status, frozenMutation: { mutationId: outbox.mutationId, operation: 'delete' }, frozenEpoch: 'epoch' };
+    await db['serverOutbox'].put(archived);
+    const backup = await service.export();
+    db.reset();
+    await service.restore(backup, 'restore');
+    expect(await db['serverOutbox'].get(outbox.mutationId)).toEqual(archived);
+  });
+
   it.each(['flowIntensity', 'mood'] as const)('rejects array values for pulled log %s', async (field) => {
     await db['accountBinding'].put(binding);
     await db['serverSyncState'].put(state);
@@ -138,6 +160,15 @@ describe('recovery and pull transactions', () => {
     expect(calculatePredictions).toHaveBeenCalledOnce();
   });
 
+  it('does not commit a page after the session or installation changed', async () => {
+    await db['accountBinding'].put(binding);
+    await db['serverSyncState'].put(state);
+    await expect(TestBed.inject(ServerPullRepository).applyPage('user-1', 'cursor-1', page, () => false, 'install')).rejects.toThrow('ACCOUNT_MISMATCH');
+    await expect(TestBed.inject(ServerPullRepository).applyPage('user-1', 'cursor-1', page, () => true, 'different')).rejects.toThrow('ACCOUNT_MISMATCH');
+    expect(await db['periodDays'].count()).toBe(0);
+    expect((await db['serverSyncState'].get('user-1'))?.['cursor']).toBe('cursor-1');
+  });
+
   it('preserves pending local deletion and records both conflict candidates', async () => {
     await db['accountBinding'].put(binding);
     await db['serverSyncState'].put(state);
@@ -149,6 +180,30 @@ describe('recovery and pull transactions', () => {
     expect((await db['serverEntities'].get(['user-1', 'periodDay', day.dateKey]))?.['revision']).toBe('2');
     expect(await db['serverConflicts'].count()).toBe(1);
     expect((await db['serverSyncState'].get('user-1'))?.['cursor']).toBe('cursor-2');
+  });
+
+  it('keeps an excluded local record when a server version arrives', async () => {
+    await db['accountBinding'].put(binding);
+    await db['serverSyncState'].put(state);
+    await db['periodDays'].put(day);
+    await db['serverOutbox'].put({ ...outbox, operation: 'upsert', payload: day, status: 'excluded' });
+    await TestBed.inject(ServerPullRepository).applyPage('user-1', 'cursor-1', page);
+    expect(await db['periodDays'].get(day.dateKey)).toEqual(day);
+    expect((await db['serverEntities'].get(['user-1', 'periodDay', day.dateKey]))?.['revision']).toBe('2');
+    expect(await db['serverConflicts'].count()).toBe(0);
+  });
+
+  it.each(['upsert', 'delete'] as const)('uses the latest dependent %s as the local conflict candidate', async (operation) => {
+    await db['accountBinding'].put(binding);
+    await db['serverSyncState'].put(state);
+    const first = { ...outbox, operation: 'upsert', payload: { dateKey: day.dateKey, note: 'first' } };
+    const latestPayload = operation === 'delete' ? null : { dateKey: day.dateKey, note: 'latest' };
+    await db['serverOutbox'].put(first);
+    await db['serverOutbox'].put({ ...first, mutationId: 'mutation-2', operation, payload: latestPayload,
+      localSequence: 2, predecessorMutationId: first.mutationId, status: 'draft' });
+    await TestBed.inject(ServerPullRepository).applyPage('user-1', 'cursor-1', page);
+    expect((await db['serverConflicts'].toArray())[0]).toMatchObject({ mutationId: 'mutation-1', localCandidate: latestPayload, serverCandidate: page.items[0].payload });
+    expect(await db['serverOutbox'].count()).toBe(2);
   });
 
   it('rolls back shadows and app rows if cursor persistence fails', async () => {

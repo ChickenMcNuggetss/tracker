@@ -6,6 +6,10 @@ import {
 
 export const routes: Routes = [
   {
+    path: 'account',
+    loadComponent: () => import('./pages/account-page/account-page').then((c) => c.AccountPage),
+  },
+  {
     path: 'onboarding',
     loadComponent: () =>
       import('./pages/onboarding-page/onboarding-page').then((component) => component.OnboardingPage),

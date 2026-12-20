@@ -8,19 +8,24 @@ import { decideMutation } from './mutation-decision';
 
 export interface MutationContext { userId: string; installationId: string; epoch: string }
 interface Row { entity_id: string; revision: string; deleted_at: Date | null; server_created_at: Date; server_updated_at: Date; payload: SyncItem['payload'] }
-interface Receipt { request_hash: Buffer; outcome: 'applied' | 'noop' | 'conflict' | 'rejected'; result_revision: string | null; error_code: string | null }
-export interface HandlerResult { mutationId: string; outcome: Receipt['outcome']; acceptedRevision?: string; error?: { code: string; message: string; requestId: string; retryable: false }; current?: SyncItem }
+interface Receipt { request_hash: Buffer; outcome: 'applied' | 'noop' | 'conflict' | 'rejected'; result_revision: string | null; error_code: string | null; disposition: 'accepted' | 'excluded' | null; resolved_by_mutation_id: string | null }
+export interface HandlerResult { mutationId: string; outcome: Receipt['outcome']; acceptedRevision?: string; error?: { code: string; message: string; requestId: string; retryable: false }; current?: SyncItem; importDisposition?: 'accepted' | 'excluded' | 'unresolved'; resolvedByMutationId?: string }
 
 /** Caller holds the user and sync-state locks for the surrounding batch transaction. */
 @Injectable()
 export class MutationHandler {
   async apply(manager: EntityManager, context: MutationContext, mutation: MutationDto, requestId: string): Promise<HandlerResult> {
     const hash = canonicalHash({ epoch: context.epoch, installationId: context.installationId, mutation });
-    const receipts: Receipt[] = await manager.query('SELECT request_hash,outcome,result_revision::text AS result_revision,error_code FROM mutation_receipts WHERE user_id=$1 AND mutation_id=$2', [context.userId, mutation.mutationId]);
+    const receipts: Receipt[] = await manager.query('SELECT request_hash,outcome,result_revision::text AS result_revision,error_code,disposition,resolved_by_mutation_id FROM mutation_receipts WHERE user_id=$1 AND mutation_id=$2', [context.userId, mutation.mutationId]);
     const old = receipts[0];
     if (old) {
       if (!old.request_hash.equals(hash)) throw new ApiException('IDEMPOTENCY_KEY_REUSED', 409);
-      return this.result(manager, context, mutation, requestId, old.outcome, old.result_revision, old.error_code);
+      const replay = await this.result(manager, context, mutation, requestId, old.outcome, old.result_revision, old.error_code);
+      if (mutation.importId && (old.outcome === 'conflict' || old.outcome === 'rejected')) {
+        replay.importDisposition = old.disposition ?? 'unresolved';
+        if (old.disposition === 'accepted' && old.resolved_by_mutation_id) replay.resolvedByMutationId = old.resolved_by_mutation_id;
+      }
+      return replay;
     }
     const current = await this.current(manager, context.userId, mutation.kind, mutation.entityId);
     const decision = decideMutation(mutation, current, mutation.importId !== undefined);

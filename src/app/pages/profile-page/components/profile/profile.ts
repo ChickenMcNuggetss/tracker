@@ -7,12 +7,14 @@ import { SelectOption } from '../../../../shared/components/select-option/select
 import { ProfileSettings } from '../../../../core/services/profile-settings';
 import type { ThemeMode } from '../../../../core/db/tracker-db';
 import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
+import { RouterLink } from '@angular/router';
+import { AccountConfirmationChangedError, AccountService } from '../../../../core/account/account.service';
 
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, SelectComponent, TranslatePipe, SelectOption],
+  imports: [ReactiveFormsModule, SelectComponent, TranslatePipe, SelectOption, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
@@ -29,6 +31,43 @@ export class ProfileComponent {
   );
   readonly selectedTheme = computed(() => this.profileSettingsService.entry()?.theme ?? 'dark');
   readonly isSaving = signal(false);
+  readonly account = inject(AccountService);
+  readonly accountMessage = signal('');
+  readonly deleting = signal(false);
+  readonly accountBusy = signal(false);
+  readonly deleteForm = this.formBuilder.nonNullable.group({ password: ['', Validators.required] });
+  private confirmedDeleteSession: ReturnType<AccountService['session']> = null;
+
+  toggleDelete(): void {
+    this.deleting.update((value) => !value);
+    this.confirmedDeleteSession = this.deleting() ? this.account.session() : null;
+    this.deleteForm.reset();
+  }
+
+  async signOut(): Promise<void> {
+    this.accountBusy.set(true);
+    try { await this.account.logout(); this.accountMessage.set('Account.SignedOut'); }
+    catch { this.accountMessage.set(this.account.pendingLogout() ? 'Account.LogoutPending' : 'Account.Error'); }
+    finally { this.accountBusy.set(false); }
+  }
+
+  async deleteAccount(): Promise<void> {
+    if (this.deleteForm.invalid || this.accountBusy()) { this.deleteForm.markAllAsTouched(); return; }
+    if (!this.confirmedDeleteSession || this.confirmedDeleteSession !== this.account.session()) {
+      this.deleteForm.reset(); this.deleting.set(false); this.accountMessage.set('Account.ConfirmationChanged');
+      return;
+    }
+    this.accountBusy.set(true);
+    try {
+      await this.account.deleteAccount(this.deleteForm.getRawValue().password);
+      this.deleteForm.reset(); this.deleting.set(false); this.accountMessage.set('Account.DeleteDone');
+    } catch (error) {
+      if (error instanceof AccountConfirmationChangedError) {
+        this.deleteForm.reset(); this.deleting.set(false); this.accountMessage.set('Account.ConfirmationChanged');
+      } else this.accountMessage.set('Account.Error');
+    }
+    finally { this.accountBusy.set(false); }
+  }
 
   readonly form = this.formBuilder.group({
     cycleLength: this.formBuilder.nonNullable.control('', {

@@ -192,6 +192,7 @@ async function run() {
     for (let i=0;i<50;i++) { try { await req('/health/live'); restarted=true; break; } catch { await new Promise(resolve=>setTimeout(resolve,100)); } }
     assert.equal(restarted,true);
     const replayImport = await push(envelope(originals)); assert.deepEqual(replayImport.body.results.map(x=>x.outcome),['conflict','rejected','rejected','applied']);
+    assert.deepEqual(replayImport.body.results.slice(0,3).map(x=>x.importDisposition),['unresolved','unresolved','unresolved']);
     const changedItemReplay={...conflictItem,importItemId:randomUUID()};
     assert.equal((await push(envelope([changedItemReplay]))).status,409);
     const otherPre=await req('/auth/csrf');
@@ -212,6 +213,9 @@ async function run() {
     await loseCommittedResponse(`/imports/${importId}/complete`,b.cookie,b.csrf,{exclusions:[{mutationId:excludedItem.mutationId,reasonCode:'USER_EXCLUDED'}]});
     const completed = await completeImport([{mutationId:excludedItem.mutationId,reasonCode:'USER_EXCLUDED'}]);
     assert.equal(completed.status,200); assert.equal(completed.body.status,'completed'); assert.equal(completed.body.acceptedItemCount,3); assert.equal(completed.body.excludedItemCount,1);
+    const dispositions = await push(envelope([conflictItem,invalidItem,excludedItem]));
+    assert.deepEqual(dispositions.body.results.map(x=>x.importDisposition),['accepted','accepted','excluded']);
+    assert.deepEqual(dispositions.body.results.map(x=>x.resolvedByMutationId),[resolution.mutationId,correction.mutationId,undefined]);
     assert.equal((await completeImport([{mutationId:excludedItem.mutationId,reasonCode:'USER_EXCLUDED'}])).body.status,'completed');
     const badManifestId = randomUUID();
     assert.equal((await req('/imports',{method:'POST',cookie:b.cookie,csrf:b.csrf,body:{importId:badManifestId,manifestHash:'0'.repeat(64),sourceSchemaVersion:5,expectedItemCount:0}})).status,200);

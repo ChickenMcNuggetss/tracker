@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import type { CyclePredictionType, PeriodDayRecord } from '../../../../core/db/tracker-db';
 import { CyclePrediction } from '../../../../core/services/cycle-prediction';
@@ -170,5 +170,21 @@ describe('Calendar', () => {
       start: '2026-11-03',
       end: '2026-11-06',
     });
+  });
+
+  it('shows the ovulation window in the calendar and selected day details', () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService({ lang: 'en', fallbackLang: 'en' })] });
+    TestBed.inject(TranslateService).setTranslation('en', { DayDetailsOvulationDay: 'Ovulation Day' });
+    cyclePredictions.set({ id: 'default', updatedAt: '2026-11-01T00:00:00.000Z',
+      nextPeriod: { likely: null, window: null, confidence: 0, notes: [] },
+      ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
+    const fixture = TestBed.createComponent(Calendar);
+    fixture.componentInstance.displayedMonth.set(new Date(2026, 10, 1));
+    const day = fixture.componentInstance.calendarDays().find(item => item.dateKey === '2026-11-03')!;
+    fixture.componentInstance.selectDate(day);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('.day-cell.ovulation')).toHaveLength(3);
+    expect(root.querySelector('.calendar-details .detail-pill.ovulation')?.textContent).toContain('Ovulation Day');
   });
 });

@@ -15,6 +15,8 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { db, type ThemeMode } from './core/db/tracker-db';
 import { AppUpdateService } from './core/services/app-update.service';
 import { StorageStatusService } from './core/db/storage-status.service';
+import { AccountService } from './core/account/account.service';
+import { AccountSyncService } from './core/sync/account-sync.service';
 
 const applyThemePreference = (theme: ThemeMode): void => {
   const body = document.body;
@@ -45,6 +47,10 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(StorageStatusService);
       inject(AppUpdateService).start();
+      const account = inject(AccountService);
+      inject(AccountSyncService).start();
+      void account.restore();
+      window.addEventListener('online', () => { if (account.pendingLogout()) void account.restore(); });
     }),
     provideAppInitializer(() => {
       const translate = inject(TranslateService);

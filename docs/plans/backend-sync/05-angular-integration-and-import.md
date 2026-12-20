@@ -1,38 +1,126 @@
-# Stage 5: Angular integration and first-sign-in import
+# Этап 5: достаточная интеграция Angular для MVP
 
-**Outcome:** users can opt into account sync, safely merge existing local data and continue editing offline.
+**Результат:** пользователь входит в аккаунт, переносит локальные записи и получает изменения на другом устройстве.
+Локальное редактирование работает при недоступном API.
 
-**Depends on:** stages 2, 3 and 4. **Next:** stage 6.
+**Статус этапа 5 — закрыт по результатам приёмки 20 декабря 2026 года.** Семь основных сценариев приняты по задокументированным прогонам. Повторный конфликт самой операции выбора версии принят по [тесту с имитацией API](../../../src/app/core/sync/account-sync.service.spec.ts). Тест подтверждает, что операция остаётся в очереди в состоянии конфликта и приложение сохраняет новую серверную версию для повторного выбора. Сквозного прогона этой гонки с реальными IndexedDB, Nest и PostgreSQL не было. При закрытии этапа использованы ранее полученные результаты.
 
-**Reference:** [MVP launch plan](../mvp-launch-status.md) controls scope and acceptance; [full plan](/Users/karinaibragimova/Desktop/papka/tracker/backend-sync-implementation-plan.md), sections 7.3–7.7, 8–10 and 13.1/13.3, supplies compatible implementation detail. Keep network sync gated until both checkpoints below are complete.
+Подтверждённый первый перенос подключён к профилю. Для обновлённых вкладок Web Locks и BroadcastChannel обеспечивают остановку P2P и ожидание записей перед привязкой и отправкой. Старые вкладки пользователь должен закрыть перед переносом и держать закрытыми до его окончания. Это подтверждается пользователем, автоматически проверить их отсутствие нельзя.
+Автоматический обмен подключён после согласованного первого переноса и начальной загрузки пустого устройства. Выбор версии обычного конфликта подключён к существующей очереди.
+13 декабря: профиль учитывает начальную загрузку. Для обычных конфликтов и конфликтов импорта подключён выбор версии; отклонённую запись можно явно исключить, оставив её и дальнейшие правки локально.
+19 декабря: после сверки и явного подтверждения подключён новый перенос с новыми ID. Сервер при повторе исходной операции сообщает решение по конкретной записи и ID принятой операции. Если подтверждённое тело выбранной версии отсутствует или не соответствует этому ID, перенос остановлен, а поздние правки сохранены. На изолированных вымышленных данных с IndexedDB, Nest и PostgreSQL прошли восстановление из проверенной копии, исключение из старой копии с перезагрузкой, смена аккаунта, принудительный откат и перезагрузка страницы после имитации потери ответа. В отдельном браузерном сценарии неполная копия и отсутствующий исходный набор были отклонены без потери поздней правки. В интерфейсе проверены клавиатура, фокус, EN/RU, переключение тем и блокировка устаревшего значения при отсутствии тела выбора.
+Текущие результаты приведены в [отчёте этапа 5](stage-5-work-2026-11-04.md).
+Дополнение 19 декабря: подходящая свежая копия может добавить в уже восстановленный исходный набор недостающее подтверждённое решение после проверки ID, хеша, сохранённой и повторно полученной серверной квитанции. Выбор файла через профиль проверен на изолированных вымышленных данных с реальными IndexedDB, Nest и PostgreSQL. Старая копия с 28 днями блокировалась, свежая восстановила выбор 33 дней, новый перенос завершился без отправляемых записей.
 
-## Checkpoint A: Account UI and coordinator
+Приёмка 20 декабря подтвердила получение настроек и записи в чистом хранилище после переноса, доставку офлайн-правки после перезагрузки и восстановления API и изоляцию очереди при смене аккаунта. Потерю ответа и восстановление из копии сверили с предыдущими прогонами. На двух браузерных установках с реальными IndexedDB, Nest и PostgreSQL проверили два отдельных конфликта, оба выбора версии, продолжение обмена и фокус результата.
 
-- [ ] Add lazy registration and sign-in pages, current-session sign-out and account deletion UI. Defer reset pages, mail infrastructure and the all-sessions management screen; keep existing backend implementations. Explain before registration and on sign-in that password recovery is unavailable; omit the reset link. Use reactive forms, OnPush, signals and EN/RU translations.
-- [ ] Add typed API models/client, response validation, API-scoped CSRF/error interceptors and asynchronous session restoration. Do not block local bootstrap or put an online-auth guard on calendar/home CRUD.
-- [ ] Connect the outbox to a single-flight coordinator with cross-tab locking, stale-response protection and durable retries. Trigger after local commits, sign-in, startup, reconnection hints, focus and visible-app polling.
-- [ ] Determine reachability from request outcomes. On 401 preserve work, pause sync and request sign-in. Retry transient sync errors with exponential jitter and unchanged mutation IDs; do not blanket-retry authentication POSTs. Handle pending offline logout before restoration or upload. Use the launch plan's one-day idle/30-day absolute session configuration and visible-app polling policy; do not promise closed-app synchronization.
-- [ ] Apply pull pages and cursors atomically. Keep optimistic pending edits separate from canonical shadows; do not blindly rebase later edits over another device's revision.
-- [ ] Show offline/pending/syncing/synchronized/sign-in-required/failed/conflict status, progress and manual retry. Use one reactive prediction service observing local inputs, including settings, restore and remote writes. Apply the launch plan's per-result validation and stale-result protection without sending predictions to the server.
+**Принятое ограничение:** если исходный набор утрачен и подходящей копии нет, перенос останавливается и сохраняет поздние локальные правки. Восстановить отсутствующие записи в этом случае нельзя.
 
-## Checkpoint B: Merge and transport transition
+**Зависимости:** API этапа 4 и локальные сервисы этапа 3.
+Открытые проверки физических устройств этапа 3 не блокируют разработку. Они остаются требованиями выпуска.
 
-- [ ] Before first merge, show the destination account, local counts, backup and continue-locally options. Block mismatched account binding.
-- [ ] Disconnect PeerJS and await local writes before freezing a manifest from actual tables plus legacy deletion/conflict evidence. Persist import/item/mutation UUIDs and a journal checkpoint before upload.
-- [ ] Stage server records for comparison. Preserve current rows/candidates; merge by date/default identity, using identical-value noops and explicit review for differing values or unbased deletion intent.
-- [ ] Upload resumable batches. Mark items acknowledged only after committed server outcomes are stored locally. Retry unchanged IDs; preserve new edits as dependent work after the snapshot checkpoint.
-- [ ] Provide a choice between conflict candidates, including deletion, with durable resolution links. Use the existing form for subsequent editing and invalid-record correction; allow explicit exclusion while preserving local recovery data. Defer a separate merge editor. Complete only reconciled imports; never clear data merely because upload was attempted.
-- [ ] Permanently prevent legacy P2P application paths from writing account-bound data, even while signed out. Keep anonymous legacy behavior separate during transition.
-- [ ] Handle old tabs/service workers, 426, epoch changes and explicit update/reload safely. Cache essential translations; exclude `/api/**` from worker/fallback handling.
 
-## Likely files/modules
+Приоритетные границы заданы в [плане MVP](../mvp-launch-status.md).
+Контракты импорта и хеширования заданы в [backend README](../../../backend/README.md).
+[Отчёт этапа 4](stage-4-work-2026-11-02.md) содержит результаты серверных проверок.
+[Промпт модели](stage-5-model-task.md) запускает это задание.
 
-Proposed `src/app/core/auth/`, `core/api/`, coordinator/import/conflict services and auth pages. Existing `app.config.ts`, `app.routes.ts`, sync state/panel, profile, prediction/update services, `ngsw-config.json` and EN/RU translations.
+Разделы A–C сохраняют исходный чек-лист реализации. Результаты приёмки и открытые проверки перед выпуском приведены в отчёте.
 
-## Verification and completion
+## Минимальный интерфейс
 
-Unit tests cover coordinator retries, no overlap, account changes, expired sessions, lost ACKs, successor edits, prediction invalidation and P2P gating. Manually verify first import, additional data in an existing account, interrupted import, related date records, duplicates and legacy deletions. Confirm offline CRUD, different-account protection, accessible conflict review and old-client update handling. Follow the launch plan's browser matrix and manual WCAG AA checks; AXE and new automated browser infrastructure are not required.
+| Поток | Достаточная реализация |
+| --- | --- |
+| Вход и регистрация | Один lazy route. Одна страница с переключением режима. |
+| Аккаунт | Текущий email, выход и удаление аккаунта в существующем профиле. |
+| Первый перенос | Целевой аккаунт, количество записей, резервная копия, подтверждение и возможность продолжить локально. |
+| Статус | Короткий доступный текст и кнопка повтора в существующем интерфейсе. |
+| Конфликт | Показ двух версий и выбор одной, включая удаление. |
+| Ошибка импорта | Понятная ошибка, сохранённые данные, экспорт и явное подтверждение дальнейшего переноса после сверки. |
 
-## Migration and rollback
+Не создавай отдельный центр синхронизации, экран устройств или редактор объединения.
+Сброс пароля, почта, социальный вход, автоматическое объединение и фоновые задания закрытого приложения отложены.
+Не расширяй браузерную матрицу пилота и не добавляй E2E-инфраструктуру.
 
-Keep recovery exports and rejected/conflicting candidates. The kill switch pauses HTTPS while preserving local CRUD/outbox. Do not downgrade IndexedDB or reactivate incompatible P2P rules on a bound dataset. No production opt-in until migration and recovery checks pass.
+## A. Подключи аккаунты
+
+- [ ] Добавь один экран входа/регистрации. Добавь ссылку из профиля. Экран доступен до настройки цикла.
+- [ ] Используй Reactive Forms, OnPush, signals, существующие компоненты и переводы EN/RU. Соблюдай AGENTS.md и WCAG AA.
+- [ ] Перед регистрацией и при входе покажи: «Восстановление пароля пока недоступно. Сохраните пароль».
+- [ ] Подключи типизированный клиент существующего /api/v1. Повторно используй сгенерированные контракты. Проверяй поля ответов перед записью в IndexedDB.
+- [ ] Добавь только необходимые HTTP-настройки: cookie-сессия, CSRF для изменяющих запросов API и обработка ошибок. Получай новый CSRF после смены сессии.
+- [ ] Восстанавливай сессию асинхронно. Недоступный API не блокирует календарь, дневник и профиль. Не добавляй online-auth guard к локальному CRUD.
+- [ ] В профиле реализуй выход и удаление аккаунта через существующие endpoints. Удаление требует подтверждения и повторной аутентификации.
+- [ ] Сохраняй привязку рабочей области и очередь после выхода. Другой аккаунт не получает эти данные.
+- [ ] При выходе без сети запиши pendingLogout. После подключения заверши серверный выход до восстановления сессии или отправки данных.
+
+Успешный вход сам по себе не разрешает загрузку накопленных записей.
+Во время разработки этой части отправка остаётся закрытой до готовности части B.
+
+## B. Подключи безопасный первый перенос
+
+- [x] Используй AccountBindingService, BackupService, LocalMutationRepository и существующие таблицы импорта. Добавляй только недостающее поведение.
+- [x] Перед переносом проверь аккаунт и покажи минимальное подтверждение из таблицы выше. Отказ оставляет локальные записи доступными.
+- [ ] При привязке останови P2P. Для обновлённых вкладок реализовано; старые вкладки пользователь должен закрыть вручную. Дождись завершения его записей. Сохрани запрет P2P для привязанных данных после выхода.
+- [ ] Заморозь снимок реальных таблиц, UUID элементов/операций, исходные тела и границу локального журнала одной транзакцией. Сохрани исходные удаления и кандидатов конфликтов.
+- [x] Сверь клиентское хеширование с backend/test/manifest-vector.json. Не меняй тела, IDs, регистр строк или манифест при повторе.
+- [x] Используй существующие маршруты импорта и push. Хеш проверяется при завершении, каждый пакет фиксируется отдельно. Общий откат всего импорта не нужен.
+- [ ] При существующих серверных данных сохраняй локальные кандидаты для сравнения. Не перезаписывай их обычным pull до согласованного решения.
+- [x] Подтверждай элемент только после сохранения серверного результата в IndexedDB. Повтор потерянного ответа использует прежние IDs.
+- [x] Не отправляй старую локальную очередь второй раз поверх снимка импорта. Новые изменения после снимка сохраняй как зависимые операции.
+- [ ] При конфликте или отклонении используй простой выбор, существующую форму исправления или явное исключение. Исправленная операция получает новый mutation ID.
+- [ ] При IMPORT_MANIFEST_MISMATCH останови автоматические повторы завершения. Покажи частичный перенос. Сохрани исходный снимок, результаты, кандидатов и экспорт.
+- [ ] Продолжай тот же импорт только с восстановленным исходным набором. Новый перенос требует сверки актуальных ревизий и подтверждения пользователя.
+
+На пустом устройстве подключена загрузка серверных записей и настроек до исходящего обмена. Страница и курсор сохраняются вместе, последняя страница завершает загрузку. У пользователя есть подтверждение закрытия старых вкладок и ручной повтор. Дальнейший переход использует onboarding guard. Сквозная загрузка в чистом профиле браузера прошла приёмку. Проверка на физических устройствах входит в матрицу выпуска.
+
+## C. Подключи обмен при открытом приложении
+
+- [x] Используй один координатор на рабочую область, включая несколько вкладок. Последовательно выполняй push/pull. Не создавай отдельный координатор импорта.
+- [x] Перед первой отправкой заморозь соответствие локального upsert операциям create/update/restore API и базовую ревизию. Повтор использует неизменяемое тело.
+- [x] Запускай обмен после локальной записи, входа, открытия приложения, возвращения в видимую вкладку и восстановления связи.
+- [x] В видимой вкладке проверяй изменения раз в 60 секунд. При отсутствии пригодной сессии или согласованной привязки отправка приостановлена.
+- [x] Продлевай действующую сессию при использовании приложения. Для пилота используй существующую политику: сутки idle, 30 дней absolute. Не меняй механизм аутентификации.
+- [x] На 401 приостанови обмен и запроси вход. Вход в тот же аккаунт возобновляет очередь.
+- [x] Повторяй временные ошибки с ограниченной экспоненциальной задержкой и jitter. Учитывай Retry-After. Не повторяй автоматически все POST входа/регистрации.
+- [ ] Квота, отклонённая операция и несовпадение манифеста требуют понятного состояния, а не бесконечных повторов.
+- [x] Применяй страницу pull и курсор одной транзакцией через ServerPullRepository. Удалённые записи не создают исходящие повторы.
+- [x] Сохраняй последующие локальные изменения при подтверждении старой операции. Проверяй владельца ответа и актуальность сессии перед применением.
+- [ ] Показывай локальное сохранение, ожидание, обмен, подтверждённую синхронизацию, необходимость входа, ошибку и конфликт одним компактным блоком.
+- [x] Выбор версии обычного конфликта создаёт новую операцию с проверенной ревизией. Повторный конфликт снова требует выбора.
+- [ ] Отдельно подключи выбор версии конфликта импорта и исправление отклонённого элемента.
+- [ ] При 426 или смене эпохи сохрани очередь и запроси предусмотренное обновление или сверку. Не начинай слепую загрузку заново.
+- [ ] Исключи /api/** из service worker и SPA fallback. Используй локальный same-origin proxy для проверки с Secure cookie.
+
+Используй существующий сервис прогнозов. Проверь пересчёт после pull, восстановления и изменения настроек.
+Меняй только необходимый путь пересчёта. Новый алгоритм и общая платформа расчётов не входят в эту задачу.
+Прогнозы и настройки темы/языка остаются локальными.
+Убери PeerJS и фертильное окно из пользовательского потока MVP. Их реализацию удалять не требуется.
+
+## Проверки и готовность
+
+Добавь целевые тесты для новых гарантий: привязки аккаунта, CSRF, повторов, блокировки между вкладками и атомарного подтверждения.
+Проверь сохранение последующих изменений, несовпадение манифеста и совместимость тестового вектора.
+Для IndexedDB используй существующий mocked db/liveQuery подход. Повторно используй браузерные помощники при необходимости.
+При новом падении теста следуй процедуре AGENTS.md.
+
+Вручную проверь следующие основные потоки на изолированных вымышленных данных:
+
+1. Регистрация/вход → подтверждённый перенос старых данных → получение на втором устройстве.
+2. Вход в непустой аккаунт с другого устройства → серверные настройки и записи без случайной замены.
+3. Локальное изменение без сети → перезапуск → повторный вход при необходимости → обмен без потери записи.
+4. Прерывание после серверного commit → повтор с прежними IDs без дубликатов и двойного прогресса.
+5. Два изменения одной записи → выбор версии → сохранённый результат.
+6. Выход и попытка входа другим аккаунтом → прежняя очередь не передана другому владельцу.
+7. Ошибка импорта → сохранены кандидаты и экспорт → явная сверка и продолжение по контракту.
+
+Для приёмки использованы уже выполненные проверки клавиатуры и фокуса при выборе версии и восстановлении, а также проверки статусов, EN/RU и тем в объёме отчёта. Полный обход новых потоков клавиатурой, проверка фокуса и объявлений статусов, замечания по языку страницы и контрасту кнопки остаются перед выпуском. Физические устройства и экранный диктор входят в [матрицу и критерии выпуска MVP](../mvp-launch-status.md#единый-критерий-выпуска).
+
+После изменения кода выполни frontend typecheck, production build и относящиеся к изменениям тесты.
+Backend не переписывай. Его проверки повторяй при изменении контракта или серверного поведения.
+Размещённый прокси проверяется отдельно перед выпуском.
+
+Составь отчёт: выполнено, проверено, открыто перед выпуском.
+Не отмечай весь этап завершённым после одного лишь экрана входа.
+Не ослабляй гарантии данных ради сокращения интерфейса.
+Не выполняй коммит или деплой без отдельного запроса.

@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { liveQuery } from 'dexie';
 import { db, type AccountBindingRecord } from './tracker-db';
 import { LocalMutationRepository } from './local-mutation.repository';
 
@@ -24,5 +25,12 @@ export class AccountBindingService {
   async assertPeerAllowed(): Promise<void> {
     const binding = await this.getOrCreate();
     if (binding.userId || binding.transportMode === 'https') throw new Error('PEER_TRANSPORT_DISABLED');
+  }
+
+  watchPeerAllowed() {
+    return liveQuery(async () => {
+      const binding = await db.accountBinding.get('binding');
+      return !binding?.userId && binding?.transportMode !== 'https';
+    });
   }
 }

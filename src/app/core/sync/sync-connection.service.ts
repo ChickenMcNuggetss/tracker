@@ -184,6 +184,9 @@ export class SyncConnectionService {
 
   async disconnect(): Promise<void> {
     this.detach(true);
+    // A handler may already be writing when the connection is detached.
+    // Wait for both queues before allowing callers to switch transports.
+    await Promise.all([this.incomingQueue, this.sessionQueue]);
     this.error.set(null);
     this.status.set('disconnected');
   }
