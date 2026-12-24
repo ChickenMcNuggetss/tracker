@@ -17,6 +17,7 @@ import { AppUpdateService } from './core/services/app-update.service';
 import { StorageStatusService } from './core/db/storage-status.service';
 import { AccountService } from './core/account/account.service';
 import { AccountSyncService } from './core/sync/account-sync.service';
+import { DOCUMENT } from '@angular/common';
 
 const applyThemePreference = (theme: ThemeMode): void => {
   const body = document.body;
@@ -54,7 +55,11 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => {
       const translate = inject(TranslateService);
+      const document = inject(DOCUMENT);
       const storageStatus = inject(StorageStatusService);
+
+      document.documentElement.lang = translate.currentLang() || 'en';
+      translate.onLangChange.subscribe(({ lang }) => { document.documentElement.lang = lang; });
 
       // Do not block the shell while another tab prevents an IndexedDB upgrade:
       // the shell must render the storage notice while the open request waits.

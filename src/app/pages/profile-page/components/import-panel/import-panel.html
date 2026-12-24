@@ -65,8 +65,12 @@
             <p>{{ (result.originalSetValid ? 'Import.OriginalSetValid' : 'Import.OriginalSetMissing') | translate }}</p>
             @if (result.processed === result.expected) { <p>{{ 'Import.FullyProcessedMismatch' | translate }}</p> }
           }
-          <label for="import-recovery-file">{{ 'Import.OriginalBackupFile' | translate }}</label>
-          <input id="import-recovery-file" type="file" accept="application/json,.json" (change)="selectRecoveryFile($event)" />
+          <span id="import-recovery-file-label">{{ 'Import.OriginalBackupFile' | translate }}</span>
+          <div class="file-picker">
+            <input id="import-recovery-file" type="file" accept="application/json,.json" aria-labelledby="import-recovery-file-label" (change)="selectRecoveryFile($event)" />
+            <label for="import-recovery-file">{{ 'FilePicker.Choose' | translate }}</label>
+            <span aria-live="polite">{{ recoveryFile()?.name || ('FilePicker.Empty' | translate) }}</span>
+          </div>
           <label><input type="checkbox" [formControl]="resumeOldTabs" /> {{ 'Import.OldTabs' | translate }}</label>
           @if (inspection(); as result) {
             @if (result.processed === result.expected) {

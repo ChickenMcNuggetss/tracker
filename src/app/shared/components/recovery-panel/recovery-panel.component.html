@@ -2,8 +2,12 @@
   <h2 id="recovery-title">{{ 'Recovery.Title' | translate }}</h2>
   <p>{{ 'Recovery.Description' | translate }}</p>
   <button type="button" [disabled]="busy()" (click)="exportBackup()">{{ 'Recovery.Export' | translate }}</button>
-  <label class="file-field" for="recovery-file">{{ 'Recovery.Choose' | translate }}</label>
-  <input id="recovery-file" type="file" accept="application/json,.json" [disabled]="busy()" (change)="selectFile($event)" />
+  <span id="recovery-file-label">{{ 'Recovery.Choose' | translate }}</span>
+  <div class="file-picker">
+    <input id="recovery-file" type="file" accept="application/json,.json" [disabled]="busy()" aria-labelledby="recovery-file-label" (change)="selectFile($event)" />
+    <label for="recovery-file">{{ 'FilePicker.Choose' | translate }}</label>
+    <span aria-live="polite">{{ fileName() || ('FilePicker.Empty' | translate) }}</span>
+  </div>
   @if (preview(); as result) {
     <div class="preview" aria-labelledby="recovery-preview-title">
       <h3 id="recovery-preview-title">{{ 'Recovery.Preview' | translate }}</h3>

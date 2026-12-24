@@ -1,3 +1,5 @@
+@use '../../../../theme/mixins';
+
 .sync-panel {
   display: grid;
   gap: 1.25rem;
@@ -18,7 +20,7 @@
 }
 
 .sync-panel__conflict {
-  border-top: 1px solid var(--border-color, #d7dbe2);
+  border-top: 1px solid var(--color-border-divider);
   margin-top: 1rem;
   padding-top: 1rem;
 }
@@ -112,14 +114,7 @@
 }
 
 .sync-panel__button {
-  min-height: 2.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: 999px;
-  background: var(--color-surface-control);
-  color: var(--color-text-secondary);
-  font: inherit;
-  cursor: pointer;
+  @include mixins.panel-button;
 }
 
 .sync-panel__button--primary {

@@ -7,13 +7,13 @@
     </p>
   </header> -->
 
-  <section class="calendar-card" aria-label="Menstrual cycle calendar">
+  <section class="calendar-card" [attr.aria-label]="'MenstrualCycleCalendarLabel' | translate">
     <div class="calendar-toolbar">
       <button
         type="button"
         class="nav-button"
         (click)="changeMonth(-1)"
-        aria-label="Previous month"
+        [attr.aria-label]="'CalendarPreviousMonth' | translate"
       >
         <span aria-hidden="true">‹</span>
       </button>
@@ -23,7 +23,7 @@
         <h2>{{ monthLabel }}</h2>
       </div>
 
-      <button type="button" class="nav-button" (click)="changeMonth(1)" aria-label="Next month">
+      <button type="button" class="nav-button" (click)="changeMonth(1)" [attr.aria-label]="'CalendarNextMonth' | translate">
         <span aria-hidden="true">›</span>
       </button>
     </div>
@@ -35,7 +35,7 @@
     </div>
 
     @if (!!calendarDays().length) {
-      <div class="calendar-grid" role="grid" aria-label="Monthly calendar">
+      <div class="calendar-grid" role="grid" [attr.aria-label]="'CalendarMonthGridLabel' | translate">
         @for (day of calendarDays(); track day.dateKey) {
           <button
             type="button"
@@ -45,11 +45,10 @@
             [class.period-day]="day.isPeriodDay"
             [class.today]="day.isToday"
             [attr.aria-pressed]="day.isSelected"
-            [attr.aria-label]="day.date | date: 'fullDate'"
+            [attr.aria-current]="day.isToday ? 'date' : null"
+            [attr.aria-label]="dayAriaLabel(day.date)"
             [class.next-period]="isDateInRange(day.dateKey, nextPeriodRange())"
-            [class.ovulation]="
-              isDateInRange(day.dateKey, cyclePrediction()?.ovulation?.window ?? null)
-            "
+            [class.ovulation]="isDateInRange(day.dateKey, cyclePrediction()?.ovulation?.window ?? null)"
             (click)="selectDate(day)"
           >
             <span class="day-number">{{ day.dayNumber }}</span>
@@ -87,9 +86,7 @@
         [dateKey]="selectedDateKey() ?? ''"
         [entry]="selectedLogEntry()"
         [isPeriod]="isDateInRange(selectedDateKey() ?? '', nextPeriodRange())"
-        [isOvulation]="
-          isDateInRange(selectedDateKey() ?? '', cyclePrediction()?.ovulation?.window ?? null)
-        "
+        [isOvulation]="isDateInRange(selectedDateKey() ?? '', cyclePrediction()?.ovulation?.window ?? null)"
         (editRequested)="openEditLogs()"
       />
     </div>

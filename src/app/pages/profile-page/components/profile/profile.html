@@ -18,7 +18,7 @@
           </form>
         }
       } @else {
-        <a routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
+        <a class="account-link" routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
       }
       <p role="status" aria-live="polite">{{ accountMessage() | translate }}</p>
     </section>

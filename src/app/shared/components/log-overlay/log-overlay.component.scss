@@ -178,7 +178,7 @@
 
 .symptom-chip.is-selected {
   border-color: var(--color-accent-selected);
-  background: rgba(236, 205, 216, 0.45);
+  background: var(--color-surface-selected);
   color: var(--color-accent-strong);
 }
 

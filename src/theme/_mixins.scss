@@ -19,3 +19,92 @@ $breakpoint-sm: 560px;
     box-shadow: var(--shadow-focus-ring);
   }
 }
+
+// Shared native controls for forms and compact action panels.
+@mixin form-field {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-cell);
+  color: var(--color-text-primary);
+  font: inherit;
+  transition: var(--transition-interactive);
+
+  @include focus-ring;
+
+  &:hover { border-color: var(--color-border-today); }
+}
+
+@mixin primary-button {
+  min-height: 3rem;
+  padding: 0.8rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--color-button-primary-start), var(--color-button-primary-end));
+  color: var(--color-button-text);
+  font: inherit;
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  box-shadow: var(--shadow-button-primary);
+  transition: var(--transition-interactive);
+
+  @include focus-ring;
+
+  &:hover:not(:disabled) { transform: translateY(-1px); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+}
+
+@mixin panel-button {
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: var(--transition-interactive);
+
+  @include focus-ring;
+
+  &:hover:not(:disabled) { border-color: var(--color-accent); }
+  &:disabled { opacity: 0.65; cursor: not-allowed; }
+}
+
+@mixin file-picker {
+  .file-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    position: relative;
+    min-width: 0;
+  }
+
+  .file-picker input[type='file'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .file-picker label {
+    @include panel-button;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .file-picker input:focus-visible + label {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .file-picker input:disabled + label { opacity: 0.65; cursor: not-allowed; }
+  .file-picker span { min-width: 0; overflow-wrap: anywhere; }
+}

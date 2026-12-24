@@ -20,6 +20,7 @@ export class RecoveryPanelComponent {
   readonly busy = signal(false);
   readonly message = signal('');
   readonly error = signal('');
+  readonly fileName = signal('');
   readonly rows = computed(() => {
     const preview = this.preview();
     if (!preview) return [];
@@ -48,6 +49,7 @@ export class RecoveryPanelComponent {
   async selectFile(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    this.fileName.set(file?.name ?? '');
     const version = ++this.selectionVersion;
     this.selectedBackup = null; this.preview.set(null); this.message.set(''); this.error.set('');
     if (!file) return;
@@ -73,6 +75,7 @@ export class RecoveryPanelComponent {
     try {
       await this.backups.restore(this.selectedBackup, mode);
       this.preview.set(null); this.selectedBackup = null;
+      this.fileName.set('');
       this.message.set('Recovery.Completed');
       this.statusMessage()?.nativeElement.focus();
     } catch (error) {

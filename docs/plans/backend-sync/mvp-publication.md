@@ -8,9 +8,15 @@ Implementation closes at stage 5. This publication proceeds without user invitat
 
 ## Publication checklist
 
-- [ ] Deploy the backend and apply migrations to the selected PostgreSQL database. Set `NODE_ENV=production`, `AUTH_ENABLED=true`, `SYNC_API_ENABLED=true` and `MAIL_TRANSPORT=disabled`. Use the production security settings in the MVP plan.
-- [ ] Route `/api/v1/*` on the Netlify origin to the hosted backend before the SPA catch-all. Build and publish the frontend against that route.
-- [ ] Verify readiness, login and sync of a synthetic record between two browser profiles on the published URL. Record the deployment URL and commit.
+- [x] Deploy the backend and apply migrations to the selected PostgreSQL database. Set `NODE_ENV=production`, `AUTH_ENABLED=true`, `SYNC_API_ENABLED=true` and `MAIL_TRANSPORT=disabled`. Use the production security settings in the MVP plan.
+- [x] Route `/api/v1/*` on the Netlify origin to the hosted backend before the SPA catch-all. Build and publish the frontend against that route.
+- [x] Verify readiness, login and sync of a synthetic record between two browser profiles on the published URL. Record the deployment URL and commit.
+
+Render deploy `529b184` is live at [tracker-mvp-api.onrender.com](https://tracker-mvp-api.onrender.com). The [readiness route](https://tracker-mvp-api.onrender.com/api/v1/health/ready) returned HTTP 200 after PostgreSQL migrations. A direct API smoke test signed in to one synthetic account from two independent installations, pushed one synthetic period day and pulled it from the second installation. Replaying the same mutation kept revision 1. Both sessions signed out.
+
+Frontend commit `c7f0848` is live at [my-period-tracker.netlify.app](https://my-period-tracker.netlify.app). Netlify published the ZIP as [deploy `6b280010efe5928677c1e9a1`](https://app.netlify.com/projects/my-period-tracker/deploys/6b280010efe5928677c1e9a1). The [same-origin readiness route](https://my-period-tracker.netlify.app/api/v1/health/ready) returned HTTP 200 and JSON from Render.
+
+On the published site, the first clean Chrome profile registered a synthetic account, set the cycle to 33/5, marked 20 December 2026 on the calendar and confirmed the transfer. The second clean profile signed into the same account with a separate installation ID and downloaded the data. Its IndexedDB went from zero period days to one, and its calendar showed the same date with the imported cycle settings. Both sessions signed out. The synthetic account remains in the hosted database.
 
 ## Before inviting users
 

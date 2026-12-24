@@ -87,7 +87,7 @@ export class LogOverlayComponent {
   readonly overlayState = this.logEntriesService.overlayState;
 
   readonly title = computed(() =>
-    this.overlayState()?.mode === 'edit' ? 'EditLogs' : 'Quick Log',
+    this.overlayState()?.mode === 'edit' ? 'EditLogs' : 'LogOverlayQuickTitle',
   );
 
   readonly subtitle = computed(() => {
@@ -99,7 +99,7 @@ export class LogOverlayComponent {
 
     return state.mode === 'edit'
       ? 'UpdateTheLogForThisDay'
-      : 'CaptureHowTodayFeelsAtAGlance';
+      : 'LogOverlayQuickDescription';
   });
 
   readonly dateLabel = computed(() => {

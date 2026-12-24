@@ -1,7 +1,52 @@
-.account-card { max-width: 32rem; margin: 2rem auto; padding: 1.5rem; }
-form { display: grid; gap: .75rem; }
-input, button, a { font: inherit; }
-input, button { padding: .7rem; }
-button, a { margin: .5rem .5rem .5rem 0; }
+@use '../../../theme/mixins';
 
-.field-error { margin: 0; color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
+.account-card {
+  width: min(100%, 32rem);
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  color: var(--color-text-primary);
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: var(--font-size-title-sm);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.account-copy, #password-help {
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.account-copy { margin: 0 0 1.25rem; }
+
+form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+label { font-weight: var(--font-weight-semibold); }
+input { @include mixins.form-field; }
+#password-help { margin: 0; font-size: var(--font-size-weekday); }
+.field-error { margin: 0; color: var(--color-period-text); font-weight: var(--font-weight-semibold); }
+.account-submit { @include mixins.primary-button; margin-top: 0.5rem; }
+
+.account-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.account-actions button, .account-actions a { @include mixins.panel-button; }
+.account-actions a { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+
+@include mixins.below-md {
+  .account-card { margin: 1rem auto; padding: 1.25rem; }
+}

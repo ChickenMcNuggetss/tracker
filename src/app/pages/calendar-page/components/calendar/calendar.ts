@@ -106,6 +106,12 @@ export class Calendar {
     }).format(fromDateKey(this.selectedDateKey()!));
   }
 
+  dayAriaLabel(date: Date): string {
+    return new Intl.DateTimeFormat(this.translate.currentLang() || 'en', {
+      dateStyle: 'full',
+    }).format(date);
+  }
+
   get toggleLabel(): string {
     if (!this.selectedDateKey()) {
       return 'ChooseADay';

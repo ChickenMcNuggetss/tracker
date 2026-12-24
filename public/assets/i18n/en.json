@@ -1,4 +1,8 @@
 {
+  "FilePicker": { "Choose": "Choose file", "Empty": "No file selected" },
+  "CalendarLoading": "Loading calendar…",
+  "CycleOverview": "Cycle overview",
+  "ForecastDay": { "one": "day", "other": "days" },
   "Conflict": {
     "Title": "Choose a version",
     "Explanation": "This record changed on another device. Choose which version to keep; the versions will not be merged.",
@@ -142,7 +146,7 @@
   "Yes": "Yes",
   "No": "No",
   "DaysUntilNextPeriod": "Days until next period",
-  "ForecastDescription": " Based on a {{ cycleLength }}-day cycle, your next period is expected in {{ daysUntilNextPeriod }} day{{ daysUntilNextPeriodEnding }}.",
+  "ForecastDescription": "Based on a {{ cycleLength }}-day cycle, your next period is expected in {{ daysUntilNextPeriod }} {{ daysLabel }}.",
   "AddPeriodDayNextForecast": "Add a period day in Calendar to see your next forecast.",
   "DayDetailsOvulationDay": "Ovulation Day",
   "DayDetailsPeriodDay": "Period Day",

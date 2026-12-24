@@ -5,7 +5,7 @@
     <!-- <p class="dashboard-copy">{{ 'HomeCopy' | translate }}</p> -->
   </header>
 
-  <section class="dashboard-grid" aria-label="Cycle overview">
+  <section class="dashboard-grid" [attr.aria-label]="'CycleOverview' | translate">
     <app-current-cycle-day-card
       [cycleDay]="dashboard().currentCycleDay"
       [cycleLength]="dashboard().cycleLength"
@@ -17,7 +17,7 @@
     />
   </section>
 
-  <section class="dashboard-logs" aria-label="Quick log">
+  <section class="dashboard-logs" [attr.aria-label]="'LogOverlayQuickTitle' | translate">
     <div class="calendar-details">
       <app-day-details
         [dateKey]="selectedDateKey"

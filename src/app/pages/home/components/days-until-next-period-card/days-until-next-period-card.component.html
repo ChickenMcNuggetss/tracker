@@ -5,7 +5,7 @@
   @if (daysUntilNextPeriod() !== null) {
     <p class="metric-value">{{ daysUntilNextPeriod() }}</p>
     <!-- <p class="metric-copy">
-      {{"ForecastDescription" | translate : { cycleLength: cycleLength(), daysUntilNextPeriod: daysUntilNextPeriod(), daysUntilNextPeriodEnding: daysUntilNextPeriod() === 1 ? '' : 's' } }}
+      {{ 'ForecastDescription' | translate: { cycleLength: cycleLength(), daysUntilNextPeriod: daysUntilNextPeriod(), daysLabel: (daysLabelKey() | translate) } }}
     </p> -->
   } @else {
     <p class="metric-value metric-value--empty">--</p>

@@ -15,6 +15,7 @@ body.theme-dark {
   --color-ovulation-primary: #8d6fe2;
   --color-ovulation-accent: #e3d7ff;
   --color-ovulation-soft: rgba(141, 111, 226, 0.35);
+  --color-ovulation-text: #211239;
 
   --color-page-bg-start: #17121c;
   --color-page-bg-middle: #120d18;
@@ -29,6 +30,7 @@ body.theme-dark {
   --color-surface-muted: rgba(46, 35, 56, 0.72);
   --color-surface-control: #342644;
   --color-surface-tag: #3a294f;
+  --color-surface-selected: #48335c;
   --color-surface-period-start: #5d3963;
   --color-surface-period-end: #7a5895;
   --color-surface-period-tag: rgba(255, 255, 255, 0.12);
@@ -46,6 +48,7 @@ body.theme-dark {
   --color-button-secondary-end: #6b4f87;
   --color-button-text: #f4ecff;
 
+  --shadow-md: 0 12px 32px rgba(10, 8, 15, 0.4);
   --shadow-card: 0 22px 70px rgba(10, 8, 14, 0.42);
   --shadow-button-primary: 0 12px 30px rgba(107, 79, 135, 0.28);
   --shadow-button-secondary: 0 12px 30px rgba(74, 52, 93, 0.3);

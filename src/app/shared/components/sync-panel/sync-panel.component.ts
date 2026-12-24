@@ -159,7 +159,7 @@ export class SyncPanelComponent {
       return this.translate.instant('NotSyncedYet');
     }
 
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(this.translate.currentLang() || 'en', {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(value));

@@ -14,14 +14,7 @@ import { AccountSyncService } from '../../../core/sync/account-sync.service';
   selector: 'app-bootstrap-panel',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`
-    section { display: grid; gap: .75rem; margin: 1rem 0; padding: 1.5rem; border: 1px solid var(--color-border-card); border-radius: var(--radius-xl); background: var(--color-surface-card); color: var(--color-text-primary); }
-    h2, p { margin: 0; } label { display: flex; align-items: start; gap: .5rem; }
-    input, button { font: inherit; color: var(--color-text-primary); }
-    button { min-height: 2.75rem; padding: .7rem 1rem; border: 1px solid var(--color-border-control); border-radius: var(--radius-pill); background: var(--color-surface-control); cursor: pointer; }
-    button:disabled { opacity: .65; cursor: not-allowed; }
-    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
-  `],
+  styleUrl: './bootstrap-panel.scss',
   template: `
     @if (view(); as data) {
       <section aria-labelledby="bootstrap-title">

@@ -10,5 +10,6 @@ import { BootstrapPanel } from '../../shared/components/bootstrap-panel/bootstra
   imports: [OnboardingComponent, RecoveryPanelComponent, RouterLink, TranslatePipe, BootstrapPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './onboarding-page.html',
+  styleUrl: './onboarding-page.scss',
 })
 export class OnboardingPage {}

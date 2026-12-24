@@ -1,6 +1,6 @@
 <main class="account-card">
   <h1>{{ (registerMode() ? 'Account.Register' : 'Account.SignIn') | translate }}</h1>
-  <p>{{ 'Account.PasswordWarning' | translate }}</p>
+  <p class="account-copy">{{ 'Account.PasswordWarning' | translate }}</p>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <label for="account-email">{{ 'Account.Email' | translate }}</label>
     <input id="account-email" type="email" formControlName="email" autocomplete="email" required [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'account-email-error' : null" />
@@ -13,10 +13,12 @@
     @if (form.controls.password.touched && form.controls.password.invalid) {
       <p id="account-password-error" class="field-error">{{ (registerMode() ? 'Account.RegisterPasswordInvalid' : 'Account.LoginPasswordInvalid') | translate }}</p>
     }
-    <button type="submit" [disabled]="busy()">{{ (registerMode() ? 'Account.Register' : 'Account.SignIn') | translate }}</button>
+    <button class="account-submit" type="submit" [disabled]="busy()">{{ (registerMode() ? 'Account.Register' : 'Account.SignIn') | translate }}</button>
   </form>
   <p role="status" aria-live="polite">{{ message() | translate }}</p>
   <app-bootstrap-panel />
-  <button type="button" (click)="toggleMode()">{{ (registerMode() ? 'Account.UseSignIn' : 'Account.UseRegister') | translate }}</button>
-  <a routerLink="/home">{{ 'Account.ContinueLocal' | translate }}</a>
+  <div class="account-actions">
+    <button type="button" (click)="toggleMode()">{{ (registerMode() ? 'Account.UseSignIn' : 'Account.UseRegister') | translate }}</button>
+    <a routerLink="/home">{{ 'Account.ContinueLocal' | translate }}</a>
+  </div>
 </main>

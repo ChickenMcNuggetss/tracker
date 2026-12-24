@@ -52,6 +52,13 @@
   line-height: 1.65;
 }
 
+.account-link {
+  @include mixins.panel-button;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .profile-form {
   display: grid;
   gap: 1rem;
@@ -82,56 +89,12 @@
 }
 
 input {
-  width: 100%;
-  min-height: 3rem;
-  padding: 0.8rem 0.95rem;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-cell);
-  color: var(--color-text-primary);
-  font: inherit;
-  transition: var(--transition-interactive);
-
-  @include mixins.focus-ring;
-}
-
-input:hover {
-  border-color: var(--color-border-today);
-}
-
-input:focus {
-  outline: none;
+  @include mixins.form-field;
 }
 
 .save-button {
   justify-self: start;
-  min-height: 3rem;
-  padding: 0.8rem 1.2rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(
-    180deg,
-    var(--color-button-primary-start) 0%,
-    var(--color-button-primary-end) 100%
-  );
-  color: var(--color-button-text);
-  font-size: var(--font-size-button);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  box-shadow: var(--shadow-button-primary);
-  transition: var(--transition-interactive);
-
-  @include mixins.focus-ring;
-}
-
-.save-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.save-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  box-shadow: none;
+  @include mixins.primary-button;
 }
 
 .theme-settings {
