@@ -193,7 +193,10 @@ describe('Calendar', () => {
   it('shows the ovulation window in the calendar and selected day details', async () => {
     seedHistory();
     TestBed.configureTestingModule({ providers: [provideTranslateService({ lang: 'en', fallbackLang: 'en' })] });
-    TestBed.inject(TranslateService).setTranslation('en', { DayDetailsOvulationDay: 'Ovulation Day' });
+    TestBed.inject(TranslateService).setTranslation('en', {
+      DayDetailsOvulationDay: 'Ovulation Day',
+      Rhythm: { OvulationForecast: 'Estimated ovulation window · {{dates}}' },
+    });
     cyclePredictions.set({ id: 'default', updatedAt: '2026-11-01T00:00:00.000Z',
       nextPeriod: { likely: null, window: null, confidence: 0, notes: [] },
       ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
@@ -206,6 +209,10 @@ describe('Calendar', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelectorAll('.day-cell.ovulation')).toHaveLength(3);
     expect(root.querySelector('.calendar-details .detail-pill.ovulation')?.textContent).toContain('Ovulation Day');
+    expect(root.querySelector('.ovulation-forecast')?.textContent).toMatch(/Estimated ovulation window · November 2.*4, 2026/);
+    cyclePredictions.set(undefined);
+    fixture.detectChanges();
+    expect(root.querySelector('.ovulation-forecast')).toBeNull();
   });
   it('clamps a long month and uses the first day of the localized week', () => {
     const component = TestBed.createComponent(Calendar).componentInstance;

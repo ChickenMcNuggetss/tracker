@@ -37,6 +37,12 @@ export class Calendar {
   readonly editRequested = output<void>();
   readonly isSavingPeriodDay = this.timeline.saving;
   readonly nextPeriodRange = this.timeline.nextPeriod;
+  readonly ovulationForecast = computed(() => {
+    const window = this.timeline.ovulation();
+    if (!window) return null;
+    const formatter = new Intl.DateTimeFormat(this.lang(), { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatter.formatRange(fromDateKey(window.start), fromDateKey(window.end));
+  });
   readonly displayedMonth = linkedSignal(() => startOfMonth(this.selection.date()));
   readonly selectedEntry = computed(() => this.logs.entryForDate(this.selectedDateKey()));
   readonly selectedOvulation = computed(() => isDateInRange(this.selectedDateKey(), this.timeline.ovulation()));

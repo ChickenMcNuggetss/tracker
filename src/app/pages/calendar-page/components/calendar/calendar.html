@@ -24,6 +24,9 @@
       <span class="ovulation">{{ 'Rhythm.Window' | translate }}</span>
       <span class="entry">{{ 'Rhythm.Entry' | translate }}</span>
     </div>
+    @if (ovulationForecast(); as dates) {
+      <p class="ovulation-forecast">{{ 'Rhythm.OvulationForecast' | translate:{ dates } }}</p>
+    }
   </section>
   <section class="calendar-details" [attr.aria-label]="'DayDetailsTitle' | translate">
     <app-day-details [dateKey]="selectedDateKey()" [position]="timeline.current()" [entry]="selectedEntry()"

@@ -17,10 +17,23 @@
   &[aria-current] span { text-decoration: underline; text-underline-offset: .12em; }
   &.marked { box-shadow: inset 0 0 0 1px currentColor; background: var(--color-surface-selected); color: var(--color-accent-strong); }
   &.predicted { outline: 1px dashed var(--color-accent-strong); outline-offset: -2px; }
+  &.ovulation:not(.marked, [aria-pressed=true]) {
+    background: var(--color-ovulation-soft);
+    color: var(--color-ovulation-label);
+  }
   &.ovulation::before { content: ''; position: absolute; top: 8%; left: 44%; width: 12%; aspect-ratio: 1; transform: rotate(45deg); background: currentColor; }
   &.entry::after { content: ''; position: absolute; bottom: 8%; left: 44%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: currentColor; }
   &[aria-pressed=true] { border-radius: .7rem; background: var(--color-button-primary-start); color: var(--color-button-text); }
   &:focus-visible { outline: 3px solid var(--color-accent-strong); outline-offset: 1px; }
+}
+.ovulation-forecast {
+  margin: .75rem 0 0;
+  padding: .65rem .85rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-ovulation-soft);
+  color: var(--color-ovulation-label);
+  font-size: .875rem;
+  font-weight: 650;
 }
 .legend {
   display: flex; flex-wrap: wrap; gap: .6rem .8rem; justify-content: center;
