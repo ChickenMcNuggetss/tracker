@@ -1,16 +1,9 @@
 import { Service } from '@angular/core';
 import { BehaviorSubject, from } from 'rxjs';
-import { PredictionEngine, type HistoryInput, type PredictionResult } from 'cyclia';
+import { PredictionEngine, type HistoryInput } from 'cyclia';
 import { CyclePredictionType, db } from '../db/tracker-db';
 import { liveQuery } from 'dexie';
 import { toSignal } from '@angular/core/rxjs-interop';
-
-export interface CyclePredictions {
-  nextPeriod: PredictionResult;
-  ovulation: PredictionResult;
-  fertile: any;
-  summary: any;
-}
 
 @Service()
 export class CyclePrediction {
@@ -23,10 +16,10 @@ export class CyclePrediction {
 
   loading$ = this.loadingSubject.asObservable();
 
-  async calculatePredictions(history: HistoryInput): Promise<void> {
+  async calculatePredictions(history: HistoryInput): Promise<boolean> {
     if (history.periodStarts.length < 2) {
       await db.cyclePredictions.delete('default');
-      return;
+      return true;
     }
 
     this.loadingSubject.next(true);
@@ -46,8 +39,10 @@ export class CyclePrediction {
         updatedAt: new Date().toISOString(),
       };
       await db.cyclePredictions.put(newPeriodPrediction);
+      return true;
     } catch (error) {
       console.error('Error while calculating predictions:', error);
+      return false;
     } finally {
       this.loadingSubject.next(false);
     }

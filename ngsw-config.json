@@ -7,7 +7,7 @@
       "name": "translations",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/assets/i18n/*.json"]
+        "files": ["/assets/i18n/*.json", "/assets/fonts/*.woff2"]
       }
     },
     {

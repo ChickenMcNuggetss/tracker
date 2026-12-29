@@ -14,6 +14,8 @@ export function isTimestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+export const validNote = (value: string) => new TextEncoder().encode(value).length <= 16384;
+
 export function hasValidLogFields(row: Record<string, unknown>): row is Record<string, unknown> & {
   flowIntensity: FlowIntensity; mood: MoodKey; symptoms: SymptomKey[];
   sexualActivity: boolean; vaginalDischarge: boolean; notes: string;
@@ -25,5 +27,5 @@ export function hasValidLogFields(row: Record<string, unknown>): row is Record<s
       isOneOf(value, ['cramps', 'headache', 'bloating', 'acne', 'tender', 'fatigue'])) &&
     new Set(symptoms).size === symptoms.length && typeof row['sexualActivity'] === 'boolean' &&
     typeof row['vaginalDischarge'] === 'boolean' && typeof row['notes'] === 'string' &&
-    new TextEncoder().encode(row['notes']).length <= 16384;
+    validNote(row['notes']);
 }

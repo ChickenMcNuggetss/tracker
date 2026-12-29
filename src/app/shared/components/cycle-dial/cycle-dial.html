@@ -1,0 +1,48 @@
+<div class="dial" [class.mini]="mini()">
+  <svg viewBox="-240 -240 480 480" aria-hidden="true">
+    <defs>
+      <linearGradient [attr.id]="gradient" x1="0%" y1="30%" x2="100%" y2="65%">
+        <stop stop-color="var(--ring-a)"/><stop offset=".35" stop-color="var(--ring-b)"/>
+        <stop offset=".65" stop-color="var(--ring-c)"/><stop offset="1" stop-color="var(--ring-d)"/>
+      </linearGradient>
+    </defs>
+    <g class="silk" [style.transform]="'rotate(' + rotation() + 'deg)'"
+       [attr.stroke]="'url(#' + gradient + ')'" [attr.stroke-width]="mini() ? 2 : 1.03" fill="none">
+      @for (line of lines; track $index) {
+        <path [attr.d]="line.path" [attr.opacity]="line.opacity"/>
+      }
+    </g>
+    @if (!mini()) {
+      @for (tick of ticks(); track $index) {
+        <g [attr.transform]="'rotate(' + tick.angle + ')'">
+          @if (tick.marked) { <circle cy="-226" r="4.3" fill="currentColor"/> }
+          @else { <path d="M0 -222V-230" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+            [attr.opacity]="tick.day <= (position()?.day ?? 0) ? 1 : .28"/> }
+        </g>
+      }
+      @if (position()) {
+        <g [attr.transform]="'rotate(' + angle() + ')'">
+          <circle cy="-226" r="12" fill="var(--color-page-bg-start)" stroke="currentColor" stroke-width="2"/>
+          <circle cy="-226" r="7" fill="currentColor"/>
+        </g>
+      }
+    }
+  </svg>
+  @if (!mini() || position()) {
+    <div class="number" [class.long]="(position()?.day ?? 0) >= 100">
+      <strong>{{ position()?.day ?? '—' }}</strong>
+      @if (!mini()) { <span>{{ (position() ? 'Rhythm.Day' : 'Rhythm.Empty') | translate }}</span> }
+    </div>
+  }
+  @if (display(); as p) {
+    @if (!mini()) {
+      <div class="track" (pointerdown)="start($event, slider)" (pointermove)="move($event)"
+        (pointerup)="finish($event)" (lostpointercapture)="finish($event, true)" (pointercancel)="finish($event, true)">
+        <input #slider type="range" min="1" [max]="p.span" [value]="p.day"
+          [attr.aria-label]="'CurrentCycleDay' | translate"
+          [attr.aria-valuetext]="label() + ', ' + ('Rhythm.DayNumber' | translate:{ day: p.day })"
+          (input)="moveWithKeyboard(slider)"/>
+      </div>
+    }
+  }
+</div>

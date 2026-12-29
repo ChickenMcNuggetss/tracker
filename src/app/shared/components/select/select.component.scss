@@ -69,6 +69,7 @@
 }
 
 .select__label {
+  display: var(--select-label-display, block);
   color: var(--color-text-primary);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
@@ -178,6 +179,7 @@
   font: inherit;
   font-size: var(--font-size-body);
   text-align: left;
+  overflow-wrap: anywhere;
 
   transition: var(--transition-interactive);
 
@@ -190,8 +192,11 @@
     background: var(--color-surface-muted);
   }
 
+  &:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: -2px; }
+
   &--selected {
-    background: var(--color-surface-muted);
+    font-weight: 750;
+    background: var(--color-surface-selected);
   }
 }
 

@@ -1,94 +1,34 @@
-<main class="calendar-layout">
-  <!-- <header class="hero-copy">
-    <p class="eyebrow">Cycle Calendar</p>
-    <h1>Track your flow with a calm, simple monthly view.</h1>
-    <p class="subtitle">
-      Select a day, then toggle it on or off as a period day. Everything stays local to this page.
-    </p>
-  </header> -->
-
-  <section class="calendar-card" [attr.aria-label]="'MenstrualCycleCalendarLabel' | translate">
-    <div class="calendar-toolbar">
-      <button
-        type="button"
-        class="nav-button"
-        (click)="changeMonth(-1)"
-        [attr.aria-label]="'CalendarPreviousMonth' | translate"
-      >
-        <span aria-hidden="true">‹</span>
-      </button>
-
-      <div class="month-heading">
-        <p class="month-caption">{{ 'CalendarCurrentView' | translate }}</p>
-        <h2>{{ monthLabel }}</h2>
-      </div>
-
-      <button type="button" class="nav-button" (click)="changeMonth(1)" [attr.aria-label]="'CalendarNextMonth' | translate">
-        <span aria-hidden="true">›</span>
-      </button>
-    </div>
-
-    <div class="weekday-row" aria-hidden="true">
-      @for (weekDay of weekDays; track weekDay) {
-        <span>{{ weekDay | translate }}</span>
+<main class="calendar-layout rhythm">
+  <section [attr.aria-label]="'CalendarMonthGridLabel' | translate">
+    <app-date-heading [month]="true"/>
+    <div class="months" (appSwipe)="shift($event)">
+      @for (month of months(); track month.offset) {
+        <button type="button" [attr.aria-label]="month.label" [attr.aria-pressed]="month.offset === 0"
+          (click)="shift(month.offset)">{{ month.text }}</button>
       }
     </div>
-
-    @if (!!calendarDays().length) {
-      <div class="calendar-grid" role="grid" [attr.aria-label]="'CalendarMonthGridLabel' | translate">
-        @for (day of calendarDays(); track day.dateKey) {
-          <button
-            type="button"
-            class="day-cell"
-            [class.outside-month]="!day.isCurrentMonth"
-            [class.selected]="day.isSelected"
-            [class.period-day]="day.isPeriodDay"
-            [class.today]="day.isToday"
-            [attr.aria-pressed]="day.isSelected"
-            [attr.aria-current]="day.isToday ? 'date' : null"
-            [attr.aria-label]="dayAriaLabel(day.date)"
-            [class.next-period]="isDateInRange(day.dateKey, nextPeriodRange())"
-            [class.ovulation]="isDateInRange(day.dateKey, cyclePrediction()?.ovulation?.window ?? null)"
-            (click)="selectDate(day)"
-          >
-            <span class="day-number">{{ day.dayNumber }}</span>
-            @if (day.isToday) {
-              <span class="today-label">{{ 'CalendarToday' | translate }}</span>
-            }
-            @if (day.isPeriodDay) {
-              <span class="period-indicator" aria-hidden="true"></span>
-            }
-          </button>
-        }
-      </div>
-    } @else {
-      <p class="empty-state">{{ 'CalendarLoading' | translate }}</p>
-    }
-
-    <div class="selection-panel" [attr.aria-busy]="isSavingPeriodDay()">
-      <div class="selection-copy">
-        <p class="selection-label">{{ 'CalendarSelectedDate' | translate }}</p>
-        <p class="selection-value">{{ selectedDateLabel }}</p>
-      </div>
-
-      <app-button
-        [disabled]="!selectedDateKey() || isSavingPeriodDay()"
-        (click)="toggleSelectedPeriodDay()"
-      >
-        {{ (isSavingPeriodDay() ? 'CalendarSaving' : toggleLabel) | translate }}
-      </app-button>
+    <div #dayButtons class="grid" (appSwipe)="shift($event)">
+      @for (weekday of weekdays(); track $index) { <span aria-hidden="true">{{ weekday }}</span> }
+      @for (day of calendarDays(); track day.dateKey) {
+        <button type="button" class="day-cell" [attr.aria-label]="day.label"
+          [class.outside]="day.outside" [class.marked]="day.marked" [class.predicted]="day.predicted"
+          [class.ovulation]="day.ovulation" [class.entry]="day.entry"
+          [attr.aria-current]="day.today ? 'date' : null" [attr.aria-pressed]="day.dateKey === selectedDateKey()"
+          [tabindex]="day.dateKey === selectedDateKey() ? 0 : -1"
+          (keydown)="moveDay($event, day.dateKey)" (click)="selectDate(day)"><span>{{ day.day }}</span></button>
+      }
+    </div>
+    <div class="legend">
+      <span class="marked">{{ 'Rhythm.Period' | translate }}</span>
+      <span class="predicted">{{ 'Forecast' | translate }}</span>
+      <span class="ovulation">{{ 'Rhythm.Window' | translate }}</span>
+      <span class="entry">{{ 'Rhythm.Entry' | translate }}</span>
     </div>
   </section>
-
-  @if (selectedDateKey()) {
-    <div class="calendar-details">
-      <app-day-details
-        [dateKey]="selectedDateKey() ?? ''"
-        [entry]="selectedLogEntry()"
-        [isPeriod]="isDateInRange(selectedDateKey() ?? '', nextPeriodRange())"
-        [isOvulation]="isDateInRange(selectedDateKey() ?? '', cyclePrediction()?.ovulation?.window ?? null)"
-        (editRequested)="openEditLogs()"
-      />
-    </div>
-  }
+  <section class="calendar-details" [attr.aria-label]="'DayDetailsTitle' | translate">
+    <app-day-details [dateKey]="selectedDateKey()" [position]="timeline.current()" [entry]="selectedEntry()"
+      [isPeriod]="timeline.marked()" [predicted]="selectedPrediction()" [isOvulation]="selectedOvulation()"
+      (editRequested)="editRequested.emit()"/>
+    <app-period-action [quiet]="true"/>
+  </section>
 </main>

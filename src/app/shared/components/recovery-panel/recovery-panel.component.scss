@@ -10,3 +10,5 @@ button, input { font: inherit; color: var(--color-text-primary); }
 button { @include mixins.panel-button; }
 input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 @include mixins.file-picker;
+.recovery { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.recovery button { max-width: 100%; white-space: normal; }

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable } from 'rxjs';
 import type { CycleSettingsRecord } from '../db/tracker-db';
 import { CycleSettingsService } from './cycle-settings.service';
+import { SyncStorageService } from '../sync/sync-storage.service';
 
 const { store, listeners, getMock, putMock, clearMock } = vi.hoisted(() => {
   const store = new Map<string, CycleSettingsRecord>();
@@ -78,7 +79,7 @@ describe('CycleSettingsService', () => {
     clearMock.mockClear();
 
     await TestBed.configureTestingModule({
-      providers: [CycleSettingsService],
+      providers: [CycleSettingsService, { provide: SyncStorageService, useValue: { recordLocalUpsert: async (_kind: string, value: CycleSettingsRecord) => putMock(value) } }],
     }).compileComponents();
   });
 

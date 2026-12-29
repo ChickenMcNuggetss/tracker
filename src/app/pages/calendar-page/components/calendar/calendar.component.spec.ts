@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { CyclePrediction } from '../../../../core/services/cycle-prediction';
+import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
+import { SyncStorageService } from '../../../../core/sync/sync-storage.service';
+
+vi.mock('../../../../core/db/tracker-db', () => ({ db: { periodDays: { orderBy: () => ({ toArray: async () => [] }) } } }));
 import { Calendar } from './calendar';
 import { LogEntriesService } from '../../../../core/services/log-entries.service';
 
@@ -36,14 +42,19 @@ function createLogEntriesMock() {
 }
 
 describe('Calendar', () => {
-  it('renders day details for a selected date and opens the edit overlay', () => {
+  it('renders day details for a selected date and requests the selected day in the journal', () => {
     const logEntriesMock = createLogEntriesMock();
 
     const fixture = TestBed.configureTestingModule({
       imports: [Calendar],
-      providers: [{ provide: LogEntriesService, useValue: logEntriesMock }],
+      providers: [provideTranslateService(), { provide: LogEntriesService, useValue: logEntriesMock },
+        { provide: CyclePrediction, useValue: { cyclePredictions: signal(null) } },
+        { provide: CycleSettingsService, useValue: { resolvedSettings: signal({ periodLength: 5 }) } },
+        { provide: SyncStorageService, useValue: {} }],
     }).createComponent(Calendar);
 
+    TestBed.inject(TranslateService).setTranslation('en', { Medium: 'Medium' });
+    TestBed.inject(TranslateService).use('en');
     fixture.componentInstance.selectedDateKey.set('2026-06-04');
     fixture.detectChanges();
 
@@ -53,12 +64,11 @@ describe('Calendar', () => {
     expect(compiled.textContent).toContain('Thursday, June 4');
     expect(compiled.textContent).toContain('Medium');
 
+    const edit = vi.fn();
+    fixture.componentInstance.editRequested.subscribe(edit);
     compiled.querySelector('.day-details-edit')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(logEntriesMock.openEditLog).toHaveBeenCalledWith('2026-06-04');
-    expect(logEntriesMock.overlayState()).toEqual({
-      mode: 'edit',
-      dateKey: '2026-06-04',
-    });
+    expect(edit).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.selectedDateKey()).toBe('2026-06-04');
   });
 });

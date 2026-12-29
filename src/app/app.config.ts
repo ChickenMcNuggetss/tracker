@@ -12,21 +12,13 @@ import { routes } from './app.routes';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
-import { db, type ThemeMode } from './core/db/tracker-db';
+import { db } from './core/db/tracker-db';
+import { ThemeService } from './core/services/theme.service';
 import { AppUpdateService } from './core/services/app-update.service';
 import { StorageStatusService } from './core/db/storage-status.service';
 import { AccountService } from './core/account/account.service';
 import { AccountSyncService } from './core/sync/account-sync.service';
 import { DOCUMENT } from '@angular/common';
-
-const applyThemePreference = (theme: ThemeMode): void => {
-  const body = document.body;
-  const nextTheme = theme === 'dark' ? 'dark' : 'light';
-
-  body.dataset['theme'] = nextTheme;
-  body.classList.toggle('theme-dark', nextTheme === 'dark');
-  body.classList.toggle('theme-light', nextTheme === 'light');
-};
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -57,6 +49,8 @@ export const appConfig: ApplicationConfig = {
       const translate = inject(TranslateService);
       const document = inject(DOCUMENT);
       const storageStatus = inject(StorageStatusService);
+      const themeService = inject(ThemeService);
+      themeService.apply('dark');
 
       document.documentElement.lang = translate.currentLang() || 'en';
       translate.onLangChange.subscribe(({ lang }) => { document.documentElement.lang = lang; });
@@ -68,7 +62,7 @@ export const appConfig: ApplicationConfig = {
         const theme = settings?.theme ?? 'dark';
 
         translate.use(lang);
-        applyThemePreference(theme);
+        themeService.applyStored(theme);
       }).catch(() => storageStatus.reportWriteFailure());
     }),
   ],

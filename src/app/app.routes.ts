@@ -17,6 +17,7 @@ export const routes: Routes = [
   },
   {
     path: 'home',
+    canDeactivate: [(page: import('./pages/home/home-page').HomePage) => page.canLeave()],
     loadComponent: () => import('./pages/home/home-page').then((c) => c.HomePage),
     canActivate: [requireCycleSettingsGuard],
   },

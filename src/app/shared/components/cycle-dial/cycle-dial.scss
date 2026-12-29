@@ -1,0 +1,23 @@
+:host { display: block; container-type: inline-size; }
+.dial { position: relative; aspect-ratio: 1; user-select: none; }
+svg { display: block; width: 100%; color: var(--color-accent-strong); }
+.number, .track { position: absolute; inset: 0; border-radius: 50%; }
+.number { display: grid; align-content: center; justify-items: center; }
+strong { font: 600 clamp(3rem, 15.7vw, 5rem)/1.05 var(--font-family-display); letter-spacing: -.075em; }
+.long strong { font-size: 2rem; }
+span { color: var(--color-text-secondary); font-size: .85rem; font-weight: 600; }
+.mini strong { font-size: 1.35rem; }
+.mini .long strong { font-size: .875rem; }
+.track { touch-action: pinch-zoom; cursor: grab; }
+.track:active { cursor: grabbing; }
+.track:has(:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+@container (max-width: 13rem) {
+  .dial:not(.mini) {
+    margin-bottom: 1.6rem;
+    strong { font-size: min(3rem, 24cqw); }
+    .long strong { font-size: min(1.75rem, 13cqw); }
+    span { position: absolute; top: 100%; width: 100%; text-align: center; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) { .silk { transition: transform 230ms ease-out; } }

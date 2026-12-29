@@ -1,287 +1,46 @@
-@use '../../../../../theme/mixins';
-
-:host {
-  display: block;
-  min-height: 100svh;
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.calendar-layout > section { container-type: inline-size; }
+.months, .grid { display: grid; gap: .3rem; text-align: center; border-bottom: 1px solid var(--color-border-divider); }
+.months { grid-template-columns: repeat(5, minmax(0,1fr)); padding: .8rem 0; }
+.months button {
+  text-transform: capitalize; min-height: 2.75rem; border-radius: 2rem; color: var(--color-text-secondary); font-size: .875rem;
+  &[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; color: var(--color-accent-strong); background: var(--color-surface-selected); font-weight: 800; }
 }
-
-.calendar-layout {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 2rem;
-  width: min(100%, 68rem);
-  margin: 0 auto;
-  padding: 0 1.25rem;
+.grid {
+  grid-template-columns: repeat(7, minmax(0,1fr)); padding: 1rem 0;
+  > span { text-transform: capitalize; font-weight: 600; font-size: .875rem; color: var(--color-text-secondary); margin-bottom: .45rem; }
 }
-
-.hero-copy {
-  max-width: 34rem;
-}
-
-.eyebrow,
-.month-caption,
-.selection-label {
-  margin: 0;
-  color: var(--color-accent);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.hero-copy h1 {
-  margin: 0.8rem 0 0;
-  font-size: var(--font-size-title-lg);
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-}
-
-.subtitle {
-  margin: 1rem 0 0;
-  max-width: 32rem;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-body);
-  line-height: 1.65;
-}
-
-.calendar-card {
-  padding: 1.5rem;
-  border: 1px solid var(--color-border-card);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-card);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(16px);
-}
-
-.calendar-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.4rem;
-}
-
-.month-heading {
-  text-align: center;
-}
-
-.month-heading h2 {
-  margin: 0.3rem 0 0;
-  font-size: var(--font-size-title-sm);
-  font-weight: var(--font-weight-bold);
-}
-
-.nav-button,
 .day-cell {
-  transition: var(--transition-interactive);
+  position: relative; font-size: 1rem; font-weight: 750; width: min(100%, 2.75rem); min-height: 2rem;
+  justify-self: center; aspect-ratio: 1; border-radius: 50%;
+  &.outside { font-weight: 500; color: var(--color-text-secondary); }
+  &[aria-current] span { text-decoration: underline; text-underline-offset: .12em; }
+  &.marked { box-shadow: inset 0 0 0 1px currentColor; background: var(--color-surface-selected); color: var(--color-accent-strong); }
+  &.predicted { outline: 1px dashed var(--color-accent-strong); outline-offset: -2px; }
+  &.ovulation::before { content: ''; position: absolute; top: 8%; left: 44%; width: 12%; aspect-ratio: 1; transform: rotate(45deg); background: currentColor; }
+  &.entry::after { content: ''; position: absolute; bottom: 8%; left: 44%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: currentColor; }
+  &[aria-pressed=true] { border-radius: .7rem; background: var(--color-button-primary-start); color: var(--color-button-text); }
+  &:focus-visible { outline: 3px solid var(--color-accent-strong); outline-offset: 1px; }
 }
-
-.nav-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-control);
-  color: var(--color-accent-strong);
-  cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--color-border-control);
-  font-size: var(--font-size-icon);
-
-  @include mixins.focus-ring;
+.legend {
+  display: flex; flex-wrap: wrap; gap: .6rem .8rem; justify-content: center;
+  font-size: .75rem; font-weight: 600; color: var(--color-text-secondary); padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border-divider);
+  span { display: flex; align-items: center; gap: .32rem; }
+  span::before { content: ''; width: .68rem; height: .68rem; border-radius: 50%; }
+  .marked::before { background: var(--color-surface-selected); border: 1px solid var(--color-accent-strong); }
+  .predicted::before { border: 1px dashed var(--color-accent-strong); }
+  .ovulation::before, .entry::before { background: currentColor; width: .35rem; height: .35rem; }
+  .ovulation::before { transform: rotate(45deg); border-radius: 0; }
 }
-
-.nav-button:hover,
-.day-cell:hover {
-  transform: translateY(-1px);
+@container (max-width: 16rem) {
+  .grid { column-gap: .04rem; }
+  .grid > span { font-size: .62rem; }
+  .months button { font-size: .7rem; }
+  .day-cell { font-size: .83rem; }
 }
-
-.weekday-row {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin-bottom: 0.75rem;
-}
-
-.weekday-row span {
-  color: var(--color-text-soft);
-  font-size: var(--font-size-weekday);
-  font-weight: var(--font-weight-bold);
-  text-align: center;
-  letter-spacing: 0.03em;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.day-cell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 5.5rem;
-  padding: 0.7rem 0.55rem;
-  border: 1px solid var(--color-border-cell);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-cell);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  text-align: left;
-
-  @include mixins.focus-ring;
-}
-
-.day-number {
-  display: inline-block;
-  font-size: var(--font-size-day);
-  font-weight: var(--font-weight-bold);
-}
-
-.today-label {
-  display: inline-flex;
-  margin-top: 0.55rem;
-  padding: 0.22rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-tag);
-  color: var(--color-accent-emphasis);
-  font-size: var(--font-size-weekday-compact);
-  font-weight: var(--font-weight-bold);
-}
-
-.period-indicator {
-  position: absolute;
-  right: 0.8rem;
-  bottom: 0.8rem;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.outside-month {
-  background: var(--color-surface-muted);
-  color: var(--color-text-faint);
-}
-
-.today {
-  border-color: var(--color-border-today);
-}
-
-.selected {
-  border-color: var(--color-accent-selected);
-  box-shadow: 0 0 0 3px var(--color-ring-selected);
-}
-
-.next-period {
-  color: var(--color-accent);
-  background: radial-gradient(var(--color-page-glow-right), var(--color-page-bg-middle) 75%);
-  box-shadow: 0;
-}
-
-.ovulation {
-  color: var(--color-ovulation-accent);
-  background: radial-gradient(var(--color-ovulation-primary), var(--color-ovulation-soft) 50%, var(--color-page-bg-middle) 100%);
-  border-color: var(--color-ovulation-primary);
-  box-shadow: 0;
-}
-
-.period-day {
-  border-color: var(--color-accent-period);
-  background: linear-gradient(
-    180deg,
-    var(--color-surface-period-start) 0%,
-    var(--color-surface-period-end) 100%
-  );
-  color: var(--color-period-text);
-}
-
-.period-day .today-label {
-  background: var(--color-surface-period-tag);
-}
-
-.selection-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.4rem;
-  padding-top: 1.35rem;
-  border-top: 1px solid var(--color-border-divider);
-}
-
-.selection-value {
-  margin: 0.35rem 0 0;
-  font-size: var(--font-size-body-strong);
-  font-weight: var(--font-weight-semibold);
-}
-
-.calendar-details {
-  display: grid;
-  gap: 1rem;
-}
-
-@include mixins.below-md {
-  .calendar-layout {
-    padding: 2rem 1rem;
-  }
-
-  .calendar-card {
-    padding: 1rem;
-    border-radius: var(--radius-lg);
-  }
-
-  .day-cell {
-    border-radius: var(--radius-sm);
-  }
-
-  .today-label {
-    display: none;
-  }
-
-  .selection-panel {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .period-indicator {
-    display: none;
-  }
-}
-
-@include mixins.below-sm {
-  .calendar-toolbar {
-    gap: 0.75rem;
-  }
-
-  .nav-button {
-    width: 2.65rem;
-    height: 2.65rem;
-  }
-
-  .weekday-row,
-  .calendar-grid {
-    gap: 0.42rem;
-  }
-
-  .weekday-row span {
-    font-size: var(--font-size-weekday-compact);
-  }
-
-  .day-cell {
-    min-height: 1rem;
-    padding: 0.55rem 0.45rem;
-    border-color: var(--color-border-soft);
-  }
-
-  .calendar-layout {
-    padding: 0;
-    margin: 0;
-    width: 100%;
-  }
+@media (min-width: 769px) {
+  .calendar-layout { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 6%; align-items: start; padding-top: 2rem; }
+  .calendar-details { margin-top: 2.75rem; }
+  .grid { row-gap: .6rem; }
 }

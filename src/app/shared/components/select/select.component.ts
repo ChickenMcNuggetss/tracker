@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  HostListener,
+  afterNextRender,
+  inject,
+  Injector,
   input,
   output,
   signal,
@@ -13,10 +15,14 @@ import { SelectOption } from '../select-option/select-option';
 
 @Component({
   selector: 'app-select',
-  standalone: true,
   templateUrl: './select.component.html',
   styleUrl: './select.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'handleDocumentClick($event)',
+    '(document:keydown.escape)': 'handleEscape()',
+    '(keydown)': 'handleKeydown($event)',
+  },
 })
 export class SelectComponent {
   label = input<string>('');
@@ -31,7 +37,8 @@ export class SelectComponent {
 
   isOpen = signal(false);
 
-  constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   get selectedOption(): SelectOption | undefined {
     return this.options().find((option) => option.value() === this.value());
@@ -56,9 +63,33 @@ export class SelectComponent {
     this.valueChange.emit(value);
 
     this.isOpen.set(false);
+    this.elementRef.nativeElement.querySelector<HTMLButtonElement>('.select__control')?.focus();
   }
 
-  @HostListener('document:click', ['$event'])
+  handleKeydown(event: KeyboardEvent): void {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || this.disabled()) return;
+    event.preventDefault();
+    if (!this.isOpen()) {
+      this.isOpen.set(true);
+      afterNextRender(() => this.focusOption(event.key), { injector: this.injector });
+      return;
+    }
+    this.focusOption(event.key);
+  }
+
+  private focusOption(key: string): void {
+    const buttons = Array.from(this.elementRef.nativeElement.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+    if (!buttons.length) return;
+    const current = buttons.findIndex((button) => button === this.elementRef.nativeElement.ownerDocument.activeElement);
+    let index: number;
+    if (key === 'Home') index = 0;
+    else if (key === 'End') index = buttons.length - 1;
+    else if (current < 0) index = key === 'ArrowUp' ? buttons.length - 1 : 0;
+    else index = (current + (key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[index].focus();
+  }
+
+
   handleDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
 
@@ -67,8 +98,9 @@ export class SelectComponent {
     }
   }
 
-  @HostListener('document:keydown.escape')
   handleEscape(): void {
+    if (!this.isOpen()) return;
     this.isOpen.set(false);
+    this.elementRef.nativeElement.querySelector<HTMLButtonElement>('.select__control')?.focus();
   }
 }

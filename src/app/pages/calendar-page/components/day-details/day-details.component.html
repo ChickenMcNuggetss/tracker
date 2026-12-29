@@ -1,79 +1,31 @@
-<section class="day-details-card" aria-labelledby="day-details-title">
-  <header class="day-details-header">
-    <div class="day-details-heading">
-      <p class="day-details-eyebrow">{{ 'DayDetailsTitle' | translate }}</p>
-      <h2 id="day-details-title">{{ dateLabel() }}</h2>
-      @if (isPeriod() || isOvulation()) {
-        <div class="day-tag">
-          <p
-            class="detail-pill"
-            [class.period-day]="!!isPeriod()"
-            [class.ovulation]="!!isOvulation()"
-          >
-            {{ isPeriod() ? ('DayDetailsPeriodDay' | translate) : '' }}
-            {{ isOvulation() ? ('DayDetailsOvulationDay' | translate) : '' }}
-          </p>
+<section class="day-details-card">
+  <header>
+    <app-cycle-dial [mini]="true" [position]="position()" aria-hidden="true"/>
+    <div>
+      <h2>{{ date() }}</h2>
+      <p>{{ (position() ? 'Rhythm.DayNumber' : 'Rhythm.Empty') | translate:{ day: position()?.day } }}</p>
+    </div>
+  </header>
+  @if (isPeriod()) { <span class="detail-pill">{{ 'Rhythm.Marked' | translate }}</span> }
+  @if (predicted()) { <span class="detail-pill">{{ 'DayDetailsExpectedPeriodDay' | translate }}</span> }
+  @if (isOvulation()) { <span class="detail-pill ovulation">{{ 'DayDetailsOvulationDay' | translate }}</span> }
+  @if (entry(); as log) {
+    <dl>
+      <div><dt>{{ 'DayDetailsMood' | translate }}</dt><dd>{{ mood[log.mood] | translate }}</dd></div>
+      @if (log.symptoms.length) {
+        <div><dt>{{ 'DayDetailsSymptoms' | translate }}</dt>
+          <dd>@for (key of symptoms(); track key) { {{ key | translate }}@if (!$last) {, } }</dd>
         </div>
       }
-    </div>
-
-    <button type="button" class="day-details-edit" (click)="openEditor()">
-      {{ 'LogOverlayEditTitle' | translate }} <span aria-hidden="true">✎</span>
-    </button>
-  </header>
-
-  @if (entry(); as log) {
-    <div class="day-details-grid">
-      <article class="detail-card detail-card--flow">
-        <div class="detail-card__badge" aria-hidden="true">☂</div>
-        <p class="detail-card__label">{{ 'DayDetailsFlowIntensity' | translate }}</p>
-        <p class="detail-card__value">{{ flowLabel() }}</p>
-      </article>
-
-      <article class="detail-card detail-card--symptoms">
-        <div class="detail-card__badge" aria-hidden="true">✚</div>
-        <p class="detail-card__label">{{ 'DayDetailsSymptoms' | translate }}</p>
-
-        @if (symptoms().length) {
-          <div class="detail-pill-list">
-            @for (symptom of symptoms(); track symptom) {
-              <span class="detail-pill">{{ symptom }}</span>
-            }
-          </div>
-        } @else {
-          <p class="detail-card__empty">{{ 'DayDetailsNoSymptoms' | translate }}</p>
-        }
-      </article>
-
-      <article class="detail-card detail-card--mood">
-        <div class="detail-card__badge detail-card__badge--mood" aria-hidden="true">
-          {{ mood()?.icon ?? '☺' }}
-        </div>
-
-        <div class="detail-card__body">
-          <p class="detail-card__label">{{ 'DayDetailsMood' | translate }}</p>
-          <p class="detail-card__value detail-card__value--wrap">
-            {{ mood()?.label ?? ('NoMoodLogged' | translate) }}
-          </p>
-        </div>
-      </article>
-
-      <article class="detail-card">
-        <div class="detail-card__body">
-          <p class="detail-card__label">{{ 'DayDetailsNotes' | translate }}</p>
-          <textarea
-            class="detail-card__value"
-            [disabled]="true"
-            class="notes-field"
-            rows="5"
-            [value]="notes()"
-          ></textarea>
-        </div>
-      </article>
-    </div>
-  } @else {
-    <div class="day-details-empty">
-      <p>{{ 'DayDetailsNoLog' | translate }}</p>
-    </div>
-  }
+      @if (log.flowIntensity !== 'none') {
+        <div><dt>{{ 'DayDetailsFlowIntensity' | translate }}</dt><dd>{{ flow[log.flowIntensity] | translate }}</dd></div>
+      }
+      @if (log.sexualActivity) { <div><dt>{{ 'SexualActivity' | translate }}</dt><dd>{{ 'Rhythm.Yes' | translate }}</dd></div> }
+      @if (log.vaginalDischarge) { <div><dt>{{ 'VaginalDischarge' | translate }}</dt><dd>{{ 'Rhythm.Yes' | translate }}</dd></div> }
+      @if (log.notes) { <div><dt>{{ 'DayDetailsNotes' | translate }}</dt><dd>{{ log.notes }}</dd></div> }
+    </dl>
+  } @else { <p>{{ 'DayDetailsNoLog' | translate }}</p> }
+  <button type="button" class="day-details-edit primary" (click)="editRequested.emit()">
+    {{ (entry() ? 'LogOverlayEditTitle' : 'Rhythm.Add') | translate }}
+  </button>
 </section>

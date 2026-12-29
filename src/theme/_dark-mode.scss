@@ -1,13 +1,17 @@
 body.theme-dark {
   color-scheme: dark;
+  --ring-a: #ff94b3;
+  --ring-b: #ef9cdd;
+  --ring-c: #bd88ff;
+  --ring-d: #9777f0;
 
-  --color-text-primary: #f4ecff;
-  --color-text-secondary: #e5d9ff;
-  --color-text-muted: #cab5ec;
+  --color-text-primary: #fcf1fa;
+  --color-text-secondary: #c9b9ce;
+  --color-text-muted: #c9b9ce;
   --color-text-soft: #b8a9d4;
   --color-text-faint: #9a8bb4;
   --color-accent: #d9c3ff;
-  --color-accent-strong: #ceb0ff;
+  --color-accent-strong: #e0bbff;
   --color-accent-emphasis: #bd9efb;
   --color-accent-selected: #a785f7;
   --color-accent-period: #9b7ae7;
@@ -17,20 +21,20 @@ body.theme-dark {
   --color-ovulation-soft: rgba(141, 111, 226, 0.35);
   --color-ovulation-text: #211239;
 
-  --color-page-bg-start: #17121c;
-  --color-page-bg-middle: #120d18;
-  --color-page-bg-end: #100b14;
+  --color-page-bg-start: #1c1522;
+  --color-page-bg-middle: #1c1522;
+  --color-page-bg-end: #1c1522;
   --color-page-glow-left: rgba(120, 89, 171, 0.22);
   --color-page-glow-right: rgb(255 118 251 / 41%);
   --color-page-radial-left: rgba(120, 89, 171, 0.18);
   --color-page-radial-right: rgba(165, 121, 214, 0.16);
 
-  --color-surface-card: rgba(32, 24, 39, 0.86);
+  --color-surface-card: #261f2f;
   --color-surface-cell: #1d1626;
   --color-surface-muted: rgba(46, 35, 56, 0.72);
   --color-surface-control: #342644;
   --color-surface-tag: #3a294f;
-  --color-surface-selected: #48335c;
+  --color-surface-selected: #473256;
   --color-surface-period-start: #5d3963;
   --color-surface-period-end: #7a5895;
   --color-surface-period-tag: rgba(255, 255, 255, 0.12);
@@ -42,11 +46,11 @@ body.theme-dark {
   --color-border-today: rgba(167, 133, 247, 0.88);
   --color-ring-selected: rgba(167, 133, 247, 0.28);
 
-  --color-button-primary-start: #6a4a8d;
-  --color-button-primary-end: #8b67b8;
+  --color-button-primary-start: #d8b3fb;
+  --color-button-primary-end: #d8b3fb;
   --color-button-secondary-start: #4a345d;
   --color-button-secondary-end: #6b4f87;
-  --color-button-text: #f4ecff;
+  --color-button-text: #301838;
 
   --shadow-md: 0 12px 32px rgba(10, 8, 15, 0.4);
   --shadow-card: 0 22px 70px rgba(10, 8, 14, 0.42);
@@ -60,7 +64,7 @@ body.theme-dark {
     color: var(--color-period-text);
   }
 
-  .ovulation {
+  .ovulation:not(.day-cell, .detail-pill, .legend span) {
     color: var(--color-ovulation-accent);
     background: radial-gradient(
       var(--color-ovulation-primary),
@@ -87,7 +91,6 @@ body.theme-dark {
     backdrop-filter: blur(14px);
   }
 
-  .day-details-card,
   .overlay-panel,
   .log-section,
   .detail-card,

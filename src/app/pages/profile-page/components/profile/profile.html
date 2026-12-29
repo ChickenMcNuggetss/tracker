@@ -1,113 +1,82 @@
-<main class="profile-page">
-  <section class="profile-card" aria-labelledby="profile-title">
-    <h1 id="profile-title" class="profile-eyebrow">{{ 'Profile' | translate }}</h1>
-
-    <section aria-labelledby="account-title">
-      <h2 id="account-title">{{ 'Account.Title' | translate }}</h2>
-      @if (account.session(); as session) {
-        <p>{{ session.user.email }}</p>
-        <p>{{ 'Account.SyncUnavailable' | translate }}</p>
-        <button type="button" [disabled]="accountBusy()" (click)="signOut()">{{ 'Account.SignOut' | translate }}</button>
-        <button type="button" [disabled]="accountBusy()" (click)="toggleDelete()" [attr.aria-expanded]="deleting()">{{ 'Account.Delete' | translate }}</button>
-        @if (deleting()) {
-          <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()">
-            <p>{{ 'Account.DeleteWarning' | translate }}</p>
-            <label for="delete-password">{{ 'Account.DeletePassword' | translate }}</label>
-            <input id="delete-password" type="password" autocomplete="current-password" formControlName="password" required />
-            <button type="submit" [disabled]="accountBusy()">{{ 'Account.ConfirmDelete' | translate }}</button>
-          </form>
-        }
-      } @else {
-        <a class="account-link" routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
+<main class="profile-page rhythm">
+  <h1 id="profile-title">{{ 'Profile' | translate }}</h1>
+  <section class="account" aria-labelledby="account-title">
+    <div class="account-head">
+      <div class="avatar" aria-hidden="true">
+        <app-cycle-dial [mini]="true"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 6.5 0 0 1 15 0"/>
+        </svg>
+      </div>
+      <div>
+        <h2 id="account-title">{{ (account.session() ? 'Account.Title' : 'Rhythm.Anonymous') | translate }}</h2>
+        <p>{{ account.session()?.user?.email || ('Rhythm.Local' | translate) }}</p>
+      </div>
+    </div>
+    @if (account.session()) {
+      <p>{{ 'Account.SyncUnavailable' | translate }}</p>
+      <button type="button" [disabled]="accountBusy()" (click)="signOut()">{{ 'Account.SignOut' | translate }}</button>
+      <button type="button" [disabled]="accountBusy()" (click)="toggleDelete()" [attr.aria-expanded]="deleting()">{{ 'Account.Delete' | translate }}</button>
+      @if (deleting()) {
+        <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()">
+          <p>{{ 'Account.DeleteWarning' | translate }}</p>
+          <label for="delete-password">{{ 'Account.DeletePassword' | translate }}</label>
+          <input id="delete-password" type="password" autocomplete="current-password" formControlName="password" required />
+          <button type="submit" [disabled]="accountBusy()">{{ 'Account.ConfirmDelete' | translate }}</button>
+        </form>
       }
-      <p role="status" aria-live="polite">{{ accountMessage() | translate }}</p>
-    </section>
+    } @else {
+      <a class="account-link secondary" routerLink="/account">{{ 'Rhythm.SignIn' | translate }}</a>
+    }
+    <p role="status" aria-live="polite">{{ accountMessage() | translate }}</p>
+  </section>
 
-    <section aria-labelledby="cycle-settings-title">
-      <h2 id="cycle-settings-title">{{ 'CycleSettings' | translate }}</h2>
-      <p class="profile-copy">{{ 'CycleSettingsDescription' | translate }}</p>
-
-      <form class="profile-form" [formGroup]="form" (ngSubmit)="save()">
-        <label class="field">
-          <span class="field-label">{{ 'CycleLength' | translate }}</span>
-          <input
-            type="number"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            formControlName="cycleLength"
-            [attr.aria-describedby]="
-              form.controls.cycleLength.touched && form.controls.cycleLength.invalid
-                ? 'cycle-length-help cycle-length-error'
-                : 'cycle-length-help'
-            "
-            [attr.aria-invalid]="form.controls.cycleLength.touched && form.controls.cycleLength.invalid"
-          />
-          <span id="cycle-length-help" class="field-help">{{ 'CycleLengthHelp' | translate }}</span>
-          @if (form.controls.cycleLength.touched && form.controls.cycleLength.invalid) {
-            <span id="cycle-length-error" class="field-error">
-              {{ 'PeriodLengthError' | translate }}
-            </span>
-          }
-        </label>
-
-        <label class="field">
-          <span class="field-label">{{ 'PeriodLength' | translate }}</span>
-          <input
-            type="number"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            formControlName="periodLength"
-            [attr.aria-describedby]="
-              form.controls.periodLength.touched && form.controls.periodLength.invalid
-                ? 'period-length-help period-length-error'
-                : 'period-length-help'
-            "
-            [attr.aria-invalid]="form.controls.periodLength.touched && form.controls.periodLength.invalid"
-          />
-          <span id="period-length-help" class="field-help">
-            {{ 'PeriodLengthHelp' | translate }}
-          </span>
-          @if (form.controls.periodLength.touched && form.controls.periodLength.invalid) {
-            <span id="period-length-error" class="field-error">
-              {{ 'PeriodLengthError' | translate }}
-            </span>
-          }
-        </label>
-
-        <button type="submit" class="save-button" [disabled]="form.invalid || isSaving()">
+  <section aria-labelledby="cycle-settings-title">
+    <h2 id="cycle-settings-title">{{ 'Rhythm.MyCycle' | translate }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @for (field of fields; track field.name) {
+        @let control = form.controls[field.name];
+        <div class="row">
+          <label [for]="field.name">{{ field.label | translate }}</label>
+          <div class="controls">
+            <button type="button" [disabled]="isSaving() || control.value == '1'" (click)="step(field.name, -1)"
+              [attr.aria-label]="('Rhythm.Minus' | translate) + ' · ' + (field.label | translate)">−</button>
+            <input [id]="field.name" type="number" min="1" step="1" inputmode="numeric" [formControlName]="field.name"
+              [readonly]="isSaving()" (input)="feedback.set('')"
+              [attr.aria-invalid]="control.touched && control.invalid"
+              [attr.aria-describedby]="control.touched && control.invalid ? field.name + '-error' : field.name + '-unit'"/>
+            <span [id]="field.name + '-unit'">{{ 'Rhythm.Days' | translate }}</span>
+            <button type="button" [disabled]="isSaving()" (click)="step(field.name, 1)"
+              [attr.aria-label]="('Rhythm.Plus' | translate) + ' · ' + (field.label | translate)">+</button>
+          </div>
+        </div>
+        @if (control.touched && control.invalid) {
+          <p role="alert" [id]="field.name + '-error'">{{ 'PeriodLengthError' | translate }}</p>
+        }
+      }
+      @if (form.dirty || isSaving()) {
+        <button type="submit" class="save-button primary" [disabled]="form.invalid || isSaving()">
           {{ 'SaveSettings' | translate }}
         </button>
-      </form>
-    </section>
-
-    <div aria-labelledby="language-title">
-      <h2 id="language-title">{{ 'LanguageSettings' | translate }}</h2>
-      <app-select
-        label="{{ 'Language' | translate }}"
-        (valueChange)="switchLanguage($event)"
-        [value]="selectedLanguage() ?? ''"
-      >
-        <app-select-option value="en" label="{{ 'English' | translate }}" />
-        <app-select-option value="ru" label="{{ 'Russian' | translate }}" />
+      }
+      <p role="status">{{ feedback() | translate }}</p>
+    </form>
+  </section>
+  <section aria-labelledby="preferences">
+    <h2 id="preferences">{{ 'Rhythm.App' | translate }}</h2>
+    <button type="button" class="row" [disabled]="themeService.saving()" [attr.aria-pressed]="selectedTheme() === 'dark'" (click)="toggleTheme()">
+      <span>{{ 'ThemeSettings' | translate }}</span><span class="switch" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="row" (click)="fonts.toggle()">
+      <span>{{ 'Rhythm.Font' | translate }}</span>
+      <strong>{{ fonts.sans() ? 'Manrope' : ('Rhythm.DefaultFont' | translate) }}</strong>
+    </button>
+    <div class="row">
+      <span>{{ 'LanguageSettings' | translate }}</span>
+      <app-select [label]="'Language' | translate" (valueChange)="switchLanguage($event)" [value]="selectedLanguage() ?? ''">
+        <app-select-option value="en" [label]="'English' | translate"/>
+        <app-select-option value="ru" [label]="'Russian' | translate"/>
       </app-select>
-    </div>
-
-    <div class="theme-settings">
-      <h2 id="theme-title">{{ 'ThemeSettings' | translate }}</h2>
-      <button
-        type="button"
-        class="theme-toggle"
-        aria-label="{{ 'Theme' | translate }}"
-        [attr.aria-pressed]="selectedTheme() === 'dark'"
-        (click)="toggleTheme()"
-      >
-        <span class="theme-toggle__label">{{ 'Theme' | translate }}</span>
-        <span class="theme-toggle__value">
-          {{ (selectedTheme() === 'dark' ? 'Dark' : 'LightTheme') | translate }}
-        </span>
-      </button>
     </div>
   </section>
 </main>

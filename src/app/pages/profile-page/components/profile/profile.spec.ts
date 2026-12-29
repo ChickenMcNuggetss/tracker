@@ -79,6 +79,18 @@ describe('ProfileComponent', () => {
     expect(element.textContent).toContain('Period length');
   });
 
+  it('allows more than 99 days and persists only on submit', async () => {
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.form.controls.cycleLength.setValue('99');
+    component.step('cycleLength', 1);
+    expect(component.form.controls.cycleLength.value).toBe('100');
+    expect(saveCycleSettings).not.toHaveBeenCalled();
+    await component.save();
+    expect(saveCycleSettings).toHaveBeenCalledWith({ cycleLength: 100, periodLength: 6 });
+  });
+
   it('loads and saves cycle settings', async () => {
     const fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();

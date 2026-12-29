@@ -43,6 +43,7 @@ vi.mock('dexie', async () => {
 });
 
 describe('Calendar', () => {
+  const currentLang = signal('en');
   const calculatePredictions = vi.fn().mockResolvedValue(undefined);
   const cyclePredictions = signal<CyclePredictionType | undefined>(undefined);
   const resolvedSettings = signal({ cycleLength: 28, periodLength: 5 });
@@ -58,6 +59,7 @@ describe('Calendar', () => {
   });
 
   beforeEach(() => {
+    currentLang.set('en');
     periodDays.splice(0, periodDays.length);
     getPeriodDay.mockClear();
     listPeriodDays.mockClear();
@@ -72,7 +74,11 @@ describe('Calendar', () => {
       providers: [
         {
           provide: TranslateService,
-          useValue: { currentLang: signal('en'), instant: (key: string) => key },
+          useValue: {
+            currentLang,
+            instant: (key: string) => key,
+            translate: (key: string) => signal(key).asReadonly(),
+          },
         },
         {
           provide: LogEntriesService,
@@ -105,6 +111,7 @@ describe('Calendar', () => {
       return record;
     });
     const component = TestBed.createComponent(Calendar).componentInstance;
+    component.displayedMonth.set(new Date(2020, 0, 1));
     const [firstDay, secondDay] = component.calendarDays();
     component.selectDate(firstDay);
 
@@ -131,6 +138,7 @@ describe('Calendar', () => {
 
   it('recalculates from fresh sorted records after additions and deletions', async () => {
     const component = TestBed.createComponent(Calendar).componentInstance;
+    component.displayedMonth.set(new Date(2020, 0, 1));
     const selectedDay = component.calendarDays()[7];
     component.selectDate(selectedDay);
 
@@ -145,7 +153,16 @@ describe('Calendar', () => {
     expect(calculatePredictions).toHaveBeenNthCalledWith(2, { periodStarts: [] });
   });
 
-  it('uses the saved period length for the predicted period range', () => {
+  function seedHistory(): void {
+    for (const month of [8, 9]) {
+      const dateKey = month === 8 ? '2026-09-08' : '2026-10-06';
+      const timestamp = dateKey + 'T00:00:00Z';
+      periodDays.push({ dateKey, year: 2026, month, createdAt: timestamp, updatedAt: timestamp });
+    }
+  }
+
+  it('uses the saved period length for the predicted period range', async () => {
+    seedHistory();
     cyclePredictions.set({
       id: 'default',
       updatedAt: '2026-10-18T00:00:00.000Z',
@@ -160,6 +177,7 @@ describe('Calendar', () => {
     resolvedSettings.set({ cycleLength: 28, periodLength: 7 });
     const component = TestBed.createComponent(Calendar).componentInstance;
 
+    await vi.waitFor(() => expect(component.timeline.ready()).toBe(true));
     expect(component.nextPeriodRange()).toEqual({
       start: '2026-11-03',
       end: '2026-11-09',
@@ -172,13 +190,15 @@ describe('Calendar', () => {
     });
   });
 
-  it('shows the ovulation window in the calendar and selected day details', () => {
+  it('shows the ovulation window in the calendar and selected day details', async () => {
+    seedHistory();
     TestBed.configureTestingModule({ providers: [provideTranslateService({ lang: 'en', fallbackLang: 'en' })] });
     TestBed.inject(TranslateService).setTranslation('en', { DayDetailsOvulationDay: 'Ovulation Day' });
     cyclePredictions.set({ id: 'default', updatedAt: '2026-11-01T00:00:00.000Z',
       nextPeriod: { likely: null, window: null, confidence: 0, notes: [] },
       ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
     const fixture = TestBed.createComponent(Calendar);
+    await vi.waitFor(() => expect(fixture.componentInstance.timeline.ready()).toBe(true));
     fixture.componentInstance.displayedMonth.set(new Date(2026, 10, 1));
     const day = fixture.componentInstance.calendarDays().find(item => item.dateKey === '2026-11-03')!;
     fixture.componentInstance.selectDate(day);
@@ -186,5 +206,63 @@ describe('Calendar', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelectorAll('.day-cell.ovulation')).toHaveLength(3);
     expect(root.querySelector('.calendar-details .detail-pill.ovulation')?.textContent).toContain('Ovulation Day');
+  });
+  it('clamps a long month and uses the first day of the localized week', () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2027-01-31');
+    component.shift(1);
+    expect(component.selectedDateKey()).toBe('2027-02-28');
+    expect(component.calendarDays()[0].dateKey).toBe('2027-01-31');
+    currentLang.set('ru');
+    expect(component.calendarDays()[0].dateKey).toBe('2027-02-01');
+    expect(component.weekdays()[0]).toBe('пн');
+    component.selection.select('2026-12-31');
+    component.shift(1);
+    expect(component.selectedDateKey()).toBe('2027-01-31');
+    expect(component.calendarDays()).toHaveLength(35);
+    component.selection.select('2026-08-01');
+    expect(component.calendarDays()).toHaveLength(42);
+  });
+
+  it('does not repeat a committed toggle when only the forecast failed', async () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2020-06-05');
+    calculatePredictions.mockResolvedValueOnce(false);
+    await component.timeline.toggle();
+    expect(component.timeline.error()).toBe('prediction');
+    await component.timeline.retryPrediction();
+    expect(component.timeline.error()).toBeNull();
+    expect(recordLocalUpsert).toHaveBeenCalledOnce();
+    expect(recordLocalDelete).not.toHaveBeenCalled();
+  });
+
+  it('retries the intended mark on the original date even after changing selection', async () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2020-06-05');
+    recordLocalUpsert.mockRejectedValueOnce(new Error('storage'));
+    await component.timeline.toggle();
+    expect(component.timeline.failedDay()).toBe('2020-06-05');
+
+    component.selection.select('2020-06-06');
+    await component.timeline.retryWrite();
+
+    expect(periodDays.map(day => day.dateKey)).toEqual(['2020-06-05']);
+    expect(component.selectedDateKey()).toBe('2020-06-06');
+    expect(component.timeline.failedDay()).toBeNull();
+  });
+
+  it('rejects future marks and permits a retry after a storage error', async () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2099-12-31');
+    await component.timeline.toggle();
+    expect(recordLocalUpsert).not.toHaveBeenCalled();
+    component.selection.select('2020-01-01');
+    recordLocalUpsert.mockRejectedValueOnce(new Error('storage'));
+    await component.timeline.toggle();
+    expect(component.timeline.error()).toBe('write');
+    expect(calculatePredictions).not.toHaveBeenCalled();
+    await component.timeline.toggle();
+    expect(component.timeline.error()).toBeNull();
+    expect(periodDays[0].month).toBe(0);
   });
 });

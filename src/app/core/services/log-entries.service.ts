@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { liveQuery } from 'dexie';
 import { from } from 'rxjs';
@@ -20,6 +20,8 @@ export interface LogFormValue {
   notes: string;
 }
 
+export type JournalValue = Omit<LogFormValue, 'mood'> & { mood: MoodKey | null };
+
 export interface LogOverlayState {
   mode: 'quick' | 'edit';
   dateKey: string;
@@ -27,20 +29,30 @@ export interface LogOverlayState {
   isOvulation?: boolean;
 }
 
-const DEFAULT_FLOW_INTENSITY: FlowIntensity = 'none';
-const DEFAULT_MOOD: MoodKey = 'calm';
-
 @Injectable({
   providedIn: 'root',
 })
 export class LogEntriesService {
   private readonly syncStorage = inject(SyncStorageService);
 
-  readonly entries = toSignal(
+  private lastWrite = 0;
+  private readonly records = toSignal(
     from(liveQuery(() => db.logEntries.orderBy('updatedAt').reverse().toArray())),
-    { initialValue: [] as CycleLogRecord[] },
   );
-
+  readonly ready = computed(() => this.records() !== undefined);
+  // Keep the committed record visible until Dexie publishes the write.
+  private readonly recent = linkedSignal<CycleLogRecord[] | undefined, Map<string, CycleLogRecord>>({
+    source: this.records,
+    computation: (rows, previous) => {
+      const result = new Map(previous?.value);
+      for (const row of rows ?? []) {
+        const pending = result.get(row.dateKey);
+        if (pending && row.updatedAt >= pending.updatedAt) result.delete(row.dateKey);
+      }
+      return result;
+    },
+  });
+  readonly entries = computed(() => this.records() ?? []);
   readonly overlayState = signal<LogOverlayState | null>(null);
 
   readonly latestEntry = computed(() => this.entries()[0] ?? null);
@@ -54,32 +66,27 @@ export class LogEntriesService {
   }
 
   entryForDate(dateKey: string): CycleLogRecord | null {
-    return this.entries().find((entry) => entry.dateKey === dateKey) ?? null;
+    return this.recent().get(dateKey) ?? this.entries().find((entry) => entry.dateKey === dateKey) ?? null;
   }
 
   async saveEntry(dateKey: string, value: LogFormValue): Promise<void> {
     const existing = this.entryForDate(dateKey);
-    const timestamp = new Date().toISOString();
+    // Keep consecutive local snapshots distinguishable until the live query catches up.
+    this.lastWrite = Math.max(Date.now(), this.lastWrite + 1);
+    const timestamp = new Date(this.lastWrite).toISOString();
 
-    await this.syncStorage.recordLocalUpsert('logEntry', {
+    const record: CycleLogRecord = {
+      ...value,
       dateKey,
-      flowIntensity: value.flowIntensity || DEFAULT_FLOW_INTENSITY,
       symptoms: [...value.symptoms],
-      mood: value.mood || DEFAULT_MOOD,
-      sexualActivity: value.sexualActivity,
-      vaginalDischarge: value.vaginalDischarge,
       notes: value.notes.trim(),
       createdAt: existing?.createdAt ?? timestamp,
       updatedAt: timestamp,
-    });
-  }
-
-  private todayDateKey(): string {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = `${today.getMonth() + 1}`.padStart(2, '0');
-    const day = `${today.getDate()}`.padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
+    };
+    await this.syncStorage.recordLocalUpsert('logEntry', record);
+    const published = this.entries().find(row => row.dateKey === dateKey);
+    if (!published || published.updatedAt < timestamp) {
+      this.recent.update(current => new Map(current).set(dateKey, record));
+    }
   }
 }

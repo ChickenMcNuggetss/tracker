@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { CalendarPage } from './calendar-page';
 
@@ -9,7 +10,7 @@ describe('CalendarPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CalendarPage]
-    })
+    }).overrideComponent(CalendarPage, { set: { imports: [], schemas: [NO_ERRORS_SCHEMA] } })
     .compileComponents();
 
     fixture = TestBed.createComponent(CalendarPage);

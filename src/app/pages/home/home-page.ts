@@ -1,77 +1,66 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { liveQuery } from 'dexie';
-import { from } from 'rxjs';
-import { db, type PeriodDayRecord } from '../../core/db/tracker-db';
-import { CycleSettingsService } from '../../core/services/cycle-settings.service';
-import { DaysUntilNextPeriodCardComponent } from './components/days-until-next-period-card/days-until-next-period-card.component';
-import { CurrentCycleDayCardComponent } from './components/current-cycle-day-card/current-cycle-day-card.component';
-import { summarizeCycleDashboard } from './utils/cycle-metrics';
-import { LogOverlayComponent } from '../../shared/components/log-overlay/log-overlay.component';
-import { DayDetailsComponent } from '../calendar-page/components/day-details/day-details.component';
-import { format } from 'date-fns';
-import { LogEntriesService } from '../../core/services/log-entries.service';
-import { fromDateKey } from '../../shared/utils/fromDateKey';
-import { isDateInRange } from '../../shared/utils/isDateInRange';
-import { CyclePrediction } from '../../core/services/cycle-prediction';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { predictedPeriodRange } from '../../shared/utils/predicted-period-range';
+import { addDays } from 'date-fns';
+import { CycleTimeline } from '../../core/services/cycle-timeline.service';
+import { DaySelection, localKey } from '../../core/services/day-selection.service';
+import { CycleDial } from '../../shared/components/cycle-dial/cycle-dial';
+import { DateHeading, dateLabel } from '../../shared/components/date-heading';
+import { Swipe } from '../../shared/components/swipe';
+import { PeriodAction } from '../../shared/components/period-action';
+import { fromDateKey } from '../../shared/utils/fromDateKey';
+import { Journal } from './journal';
+import { JournalStore } from './journal-store';
 
 @Component({
   selector: 'app-home-page',
-  imports: [
-    CurrentCycleDayCardComponent,
-    DaysUntilNextPeriodCardComponent,
-    LogOverlayComponent,
-    DayDetailsComponent,
-    TranslatePipe,
-  ],
+  imports: [DateHeading, CycleDial, TranslatePipe, PeriodAction, Swipe, Journal],
+  providers: [JournalStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
+  host: { '(window:beforeunload)': 'guardUnload($event)' },
 })
 export class HomePage {
-  private readonly cycleSettingsService = inject(CycleSettingsService);
-  private readonly logEntriesService = inject(LogEntriesService);
-  private readonly cyclePredictionService = inject(CyclePrediction);
-  private readonly translate = inject(TranslateService);
-
-  protected selectedDateKey = format(new Date(), 'yyyy-MM-dd');
-
-  readonly periodDays = toSignal(
-    from(liveQuery(() => db.periodDays.orderBy('dateKey').toArray())),
-    { initialValue: [] as PeriodDayRecord[] },
-  );
-
-  readonly dashboard = computed(() =>
-    summarizeCycleDashboard(this.periodDays(), this.cycleSettingsService.cycleSettings()),
-  );
-
-  readonly selectedLogEntry = computed(() => {
-    const dateKey = this.selectedDateKey;
-
-    return dateKey ? this.logEntriesService.entryForDate(dateKey) : null;
+  private readonly journal = inject(JournalStore);
+  private readonly language = inject(TranslateService).currentLang;
+  readonly selection = inject(DaySelection);
+  readonly timeline = inject(CycleTimeline);
+  readonly label = computed(() => dateLabel(this.selection.date(), this.language() || 'en'));
+  readonly week = computed(() => {
+    const lang = this.language() || 'en';
+    const short = new Intl.DateTimeFormat(lang, { weekday: 'short' });
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(this.selection.date(), index - 3);
+      return { key: localKey(date), label: dateLabel(date, lang), short: short.format(date), day: date.getDate() };
+    });
+  });
+  readonly forecast = computed(() => {
+    const next = this.timeline.nextPeriod()?.start;
+    if (!next || this.timeline.starts().length < 2) return '';
+    return new Intl.DateTimeFormat(this.language() || 'en', {
+      day: 'numeric', month: 'long',
+    }).format(fromDateKey(next));
   });
 
-  openEditLogs(): void {
-    const dateKey = this.selectedDateKey;
+  constructor() {
+    this.selection.beforeChange = () => this.journal.canChange();
+    this.selection.editing = () => this.journal.dirty() || !!this.journal.logs.overlayState();
+    inject(DestroyRef).onDestroy(() => {
+      this.selection.beforeChange = undefined;
+      this.selection.editing = undefined;
+      this.journal.logs.closeOverlay();
+    });
+  }
 
-    if (!dateKey) {
-      return;
-    }
+  shift(direction: number): void {
+    this.selection.select(localKey(addDays(this.selection.date(), 7 * direction)));
+  }
 
-    const isPeriodDay = isDateInRange(
-      dateKey,
-      predictedPeriodRange(
-        this.cyclePredictionService.cyclePredictions()?.nextPeriod,
-        this.cycleSettingsService.resolvedSettings().periodLength,
-      ),
-    );
-    const isOvulationDay = isDateInRange(
-      dateKey,
-      this.cyclePredictionService.cyclePredictions()?.ovulation?.window ?? null,
-    );
+  guardUnload(event: Event): void {
+    if (this.journal.dirty() || this.journal.logs.overlayState()) event.preventDefault();
+  }
 
-    this.logEntriesService.openEditLog(dateKey, isPeriodDay, isOvulationDay);
+  canLeave(): Promise<boolean> {
+    return this.journal.canLeave();
   }
 }

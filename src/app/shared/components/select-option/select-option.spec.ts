@@ -14,6 +14,8 @@ describe('SelectOption', () => {
 
     fixture = TestBed.createComponent(SelectOption);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('label', 'Alpha');
+    fixture.componentRef.setInput('value', 'alpha');
     fixture.detectChanges();
   });
 

@@ -70,7 +70,7 @@ describe('DayDetailsComponent', () => {
 
     let editRequested = false;
 
-    fixture.componentRef.setInput('dateLabel', 'Thursday, June 4');
+    fixture.componentRef.setInput('dateKey', '2026-06-04');
     fixture.componentRef.setInput('entry', {
       dateKey: '2026-06-04',
       flowIntensity: 'medium',

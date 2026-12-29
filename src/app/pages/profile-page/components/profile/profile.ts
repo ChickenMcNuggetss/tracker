@@ -1,26 +1,34 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SelectComponent } from '../../../../shared/components/select/select.component';
 import { SelectOption } from '../../../../shared/components/select-option/select-option';
 import { ProfileSettings } from '../../../../core/services/profile-settings';
-import type { ThemeMode } from '../../../../core/db/tracker-db';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
 import { RouterLink } from '@angular/router';
 import { AccountConfirmationChangedError, AccountService } from '../../../../core/account/account.service';
+
+import { CycleDial } from '../../../../shared/components/cycle-dial/cycle-dial';
+import { FontPreference } from '../../../../core/services/font-preference.service';
 
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, SelectComponent, TranslatePipe, SelectOption, RouterLink],
+  imports: [CycleDial, ReactiveFormsModule, SelectComponent, TranslatePipe, SelectOption, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
 export class ProfileComponent {
-  private readonly document = inject(DOCUMENT);
+  readonly fonts = inject(FontPreference);
+  readonly fields = [
+    { name: 'cycleLength', label: 'CycleLength' },
+    { name: 'periodLength', label: 'PeriodLength' },
+  ] as const;
+  readonly feedback = signal('');
+  readonly themeService = inject(ThemeService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly cycleSettingsService = inject(CycleSettingsService);
   translationService = inject(TranslateService);
@@ -29,7 +37,7 @@ export class ProfileComponent {
   readonly selectedLanguage = computed(
     () => this.profileSettingsService.entry()?.language ?? this.translationService.currentLang(),
   );
-  readonly selectedTheme = computed(() => this.profileSettingsService.entry()?.theme ?? 'dark');
+  readonly selectedTheme = this.themeService.theme;
   readonly isSaving = signal(false);
   readonly account = inject(AccountService);
   readonly accountMessage = signal('');
@@ -89,6 +97,15 @@ export class ProfileComponent {
     );
   });
 
+  step(field: 'cycleLength' | 'periodLength', delta: number): void {
+    const control = this.form.controls[field];
+    const value = Number(control.value);
+    control.setValue(String(Math.max(1, (Number.isInteger(value) ? value : 0) + delta)));
+    control.markAsDirty();
+    control.markAsTouched();
+    this.feedback.set('');
+  }
+
   async save(): Promise<void> {
     if (this.form.invalid || this.isSaving()) {
       this.form.markAllAsTouched();
@@ -104,25 +121,16 @@ export class ProfileComponent {
         periodLength: Number(values.periodLength),
       });
       this.form.markAsPristine();
+      this.feedback.set('Rhythm.Saved');
+    } catch {
+      this.feedback.set('Rhythm.WriteError');
     } finally {
       this.isSaving.set(false);
     }
   }
 
-  private applyTheme(theme: ThemeMode): void {
-    this.document.body.dataset['theme'] = theme;
-    this.document.body.classList.toggle('theme-dark', theme === 'dark');
-    this.document.body.classList.toggle('theme-light', theme === 'light');
-  }
-
   toggleTheme(): void {
-    const nextTheme: ThemeMode = this.selectedTheme() === 'dark' ? 'light' : 'dark';
-
-    this.applyTheme(nextTheme);
-    this.profileSettingsService.saveProfileSettings(
-      this.translationService.currentLang() ?? 'en',
-      nextTheme,
-    );
+    void this.themeService.toggle();
   }
 
   switchLanguage(lang: string) {

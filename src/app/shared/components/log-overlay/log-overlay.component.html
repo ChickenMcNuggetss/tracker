@@ -1,140 +1,37 @@
-@if (overlayState(); as state) {
-  <div class="log-overlay" [class.is-open]="overlayState()">
-    <div
-      class="overlay-backdrop"
-      [class.hidden]="!overlayState()"
-      role="presentation"
-      (click)="backdropClick()"
-    >
-      <section
-        class="overlay-panel"
-        role="dialog"
-        aria-modal="true"
-        cdkTrapFocus
-        [cdkTrapFocusAutoCapture]="true"
-        [attr.aria-labelledby]="'log-overlay-title'"
-        (click)="stopPropagation($event)"
-      >
-        <header class="overlay-header">
-          <div class="overlay-heading">
-            <p class="overlay-eyebrow">{{ 'DayDetails' | translate }}</p>
-            <h2 id="log-overlay-title">{{ title() | translate }}</h2>
-            <p class="overlay-copy">{{ subtitle() | translate }}</p>
-          </div>
-
-          <div class="overlay-meta">
-            <p class="overlay-date">{{ dateLabel() }}</p>
-            <button type="button" class="overlay-close" (click)="close()" aria-label="{{ 'CloseDialog' | translate }}">
-              ×
-            </button>
-          </div>
-        </header>
-
-        @if (form) {
-          <form class="log-form" [formGroup]="form">
-            <section class="log-section">
-              <p class="log-section__label">{{ 'FlowIntensity' | translate}}</p>
-              <div class="segmented-control" role="radiogroup" aria-label="{{ 'FlowIntensity' | translate}}">
-                @for (option of flowOptions; track option.value) {
-                  <button
-                    type="button"
-                    class="segmented-control__button"
-                    [class.is-active]="$any(form).controls.flowIntensity.value === option.value"
-                    [attr.aria-pressed]="$any(form).controls.flowIntensity.value === option.value"
-                    (click)="setFlowIntensity(option.value)"
-                  >
-                    {{ option.label | translate }}
-                  </button>
-                }
-              </div>
-            </section>
-
-            <section class="log-section">
-              <p class="log-section__label">{{ 'Symptoms' | translate }}</p>
-              <div class="symptoms-grid">
-                @for (option of symptomOptions; track option.value) {
-                  <button
-                    type="button"
-                    class="symptom-chip"
-                    [class.is-selected]="isSymptomSelected(option.value)"
-                    [attr.aria-pressed]="isSymptomSelected(option.value)"
-                    (click)="toggleSymptom(option.value)"
-                  >
-                    {{ option.label | translate }}
-                  </button>
-                }
-              </div>
-            </section>
-
-            <section class="log-section">
-              <p class="log-section__label">{{ 'DailyMood' | translate }}</p>
-              <div class="mood-grid" role="radiogroup" aria-label="{{ 'DailyMood' | translate }}">
-                @for (option of moodOptions; track option.value) {
-                  <button
-                    type="button"
-                    class="mood-option"
-                    [class.is-selected]="$any(form).controls.mood.value === option.value"
-                    [attr.aria-pressed]="$any(form).controls.mood.value === option.value"
-                    (click)="setMood(option.value)"
-                  >
-                    <span class="mood-option__icon" aria-hidden="true">{{ option.icon }}</span>
-                    <span class="mood-option__label">{{ option.label | translate }}</span>
-                  </button>
-                }
-              </div>
-            </section>
-
-            <section class="log-section">
-              <p class="log-section__label">{{ 'BodySignals' | translate }}</p>
-              <div class="signal-list">
-                <button
-                  type="button"
-                  class="signal-row"
-                  [class.is-on]="$any(form).controls.sexualActivity.value"
-                  (click)="toggleSignal('sexualActivity')"
-                >
-                  <span class="signal-row__label">{{ 'SexualActivity' | translate }}</span>
-                  <span class="signal-switch" aria-hidden="true"></span>
-                </button>
-
-                <button
-                  type="button"
-                  class="signal-row"
-                  [class.is-on]="$any(form).controls.vaginalDischarge.value"
-                  (click)="toggleSignal('vaginalDischarge')"
-                >
-                  <span class="signal-row__label">{{ 'VaginalDischarge' | translate }}</span>
-                  <span class="signal-switch" aria-hidden="true"></span>
-                </button>
-              </div>
-            </section>
-
-            <section class="log-section">
-              <p class="log-section__label">{{ 'DailyNotes' | translate }}</p>
-              <textarea
-                class="notes-field"
-                rows="5"
-                placeholder="{{ 'DailyNotesPlaceholder' | translate }}"
-                formControlName="notes"
-              ></textarea>
-            </section>
-
-            <footer class="overlay-actions">
-              <button type="button" class="secondary-button" (click)="close()">
-                {{ 'Cancel' | translate }}
-              </button>
-              <button
-                type="button"
-                class="primary-button"
-                [disabled]="$any(form).invalid"
-                (click)="save()"
-              >
-                {{ 'SaveLog' | translate }}
-              </button>
-            </footer>
-          </form>
-        }
-      </section>
-    </div>
+@if (overlayState()) {
+  <div class="backdrop" (click)="close()" role="presentation">
+    <section role="dialog" aria-modal="true" aria-labelledby="log-overlay-title" (click)="$event.stopPropagation()"
+      cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+      <header>
+        <h2 id="log-overlay-title">{{ (noteOnly() ? 'DayDetailsNotes' : 'LogOverlayEditTitle') | translate }}</h2>
+        <button type="button" [disabled]="saving()" (click)="close()" [attr.aria-label]="'CloseDialog' | translate">×</button>
+      </header>
+      <p>{{ date() }}</p>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="saving()">
+          @if (!noteOnly()) {
+            <label>{{ 'DayDetailsFlowIntensity' | translate }}
+              <select formControlName="flowIntensity">
+                <option value="none">{{ 'None' | translate }}</option>
+                <option value="light">{{ 'Light' | translate }}</option>
+                <option value="medium">{{ 'Medium' | translate }}</option>
+                <option value="heavy">{{ 'Heavy' | translate }}</option>
+              </select>
+            </label>
+            <label><input type="checkbox" formControlName="sexualActivity"/>{{ 'SexualActivity' | translate }}</label>
+            <label><input type="checkbox" formControlName="vaginalDischarge"/>{{ 'VaginalDischarge' | translate }}</label>
+          }
+          <label for="notes">{{ 'DayDetailsNotes' | translate }}</label>
+          <textarea id="notes" rows="5" formControlName="notes" [attr.aria-invalid]="form.invalid"
+            [attr.aria-describedby]="form.invalid ? 'note-error' : null"></textarea>
+          @if (form.invalid) { <p id="note-error" role="alert">{{ 'Rhythm.TooLong' | translate }}</p> }
+          @if (failed()) { <p role="alert">{{ 'Rhythm.WriteError' | translate }}</p> }
+          @if (!draft()?.mood) { <p>{{ 'Rhythm.NeedsMood' | translate }}</p> }
+          <button type="submit" class="primary" [disabled]="form.invalid || saving()">
+            {{ (saving() ? 'CalendarSaving' : draft()?.mood ? 'LogOverlaySaveButton' : 'Rhythm.Apply') | translate }}
+          </button>
+        </fieldset>
+      </form>
+    </section>
   </div>
 }

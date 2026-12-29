@@ -9,6 +9,7 @@ import { ConflictPanel } from './components/conflict-panel/conflict-panel';
   imports: [ProfileComponent, RecoveryPanelComponent, ImportPanel, ConflictPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
+  styleUrl: './profile-page.scss',
 })
 export class ProfilePage {
 }

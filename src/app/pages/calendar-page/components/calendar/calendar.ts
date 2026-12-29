@@ -1,225 +1,106 @@
-import { CommonModule } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { liveQuery } from 'dexie';
-import { from } from 'rxjs';
-import { PeriodDayRecord, db } from '../../../../core/db/tracker-db';
-import { LogEntriesService } from '../../../../core/services/log-entries.service';
-import { Button } from '../../../../shared/components/button/button.component';
-import { DayDetailsComponent } from '../day-details/day-details.component';
-import { fromDateKey } from '../../../../shared/utils/fromDateKey';
-import { CyclePrediction } from '../../../../core/services/cycle-prediction';
-import { isDateInRange } from '../../../../shared/utils/isDateInRange';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, linkedSignal, output, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { SyncStorageService } from '../../../../core/sync/sync-storage.service';
-import { derivePeriodStarts } from '../../utils/derive-period-starts';
-import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
-import { predictedPeriodRange } from '../../../../shared/utils/predicted-period-range';
+import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
+import { LogEntriesService } from '../../../../core/services/log-entries.service';
+import { CycleTimeline } from '../../../../core/services/cycle-timeline.service';
+import { DaySelection, localKey } from '../../../../core/services/day-selection.service';
+import { DateHeading, dateLabel } from '../../../../shared/components/date-heading';
+import { PeriodAction } from '../../../../shared/components/period-action';
+import { Swipe } from '../../../../shared/components/swipe';
+import { fromDateKey } from '../../../../shared/utils/fromDateKey';
+import { isDateInRange } from '../../../../shared/utils/isDateInRange';
+import { DayDetailsComponent } from '../day-details/day-details.component';
 
-interface CalendarDay {
-  date: Date;
-  dateKey: string;
-  dayNumber: number;
-  isCurrentMonth: boolean;
-  isToday: boolean;
-  isSelected: boolean;
-  isPeriodDay: boolean;
-}
+const dayOffsets: Readonly<Record<string, number>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
 
 @Component({
   selector: 'app-calendar',
-  imports: [CommonModule, Button, DayDetailsComponent, TranslatePipe],
+  imports: [DateHeading, PeriodAction, DayDetailsComponent, Swipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
 })
 export class Calendar {
-  private readonly logEntriesService = inject(LogEntriesService);
-  private readonly cyclePredictionService = inject(CyclePrediction);
-  private readonly cycleSettingsService = inject(CycleSettingsService);
+  private readonly injector = inject(Injector);
+  private readonly dayButtons = viewChild<ElementRef<HTMLDivElement>>('dayButtons');
+  private readonly logs = inject(LogEntriesService);
   private readonly translate = inject(TranslateService);
-  private readonly syncStorage = inject(SyncStorageService);
-
-  readonly weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  displayedMonth = signal(this.startOfMonth(new Date()));
-  selectedDateKey = signal<string | null>(null);
-  readonly isSavingPeriodDay = signal(false);
-
-  periodDays = toSignal(from(liveQuery(() => db.periodDays.orderBy('dateKey').toArray())), {
-    initialValue: [] as PeriodDayRecord[],
+  private readonly lang = computed(() => this.translate.currentLang() || 'en');
+  readonly selection = inject(DaySelection);
+  readonly timeline = inject(CycleTimeline);
+  readonly selectedDateKey = this.selection.key;
+  readonly editRequested = output<void>();
+  readonly isSavingPeriodDay = this.timeline.saving;
+  readonly nextPeriodRange = this.timeline.nextPeriod;
+  readonly displayedMonth = linkedSignal(() => startOfMonth(this.selection.date()));
+  readonly selectedEntry = computed(() => this.logs.entryForDate(this.selectedDateKey()));
+  readonly selectedOvulation = computed(() => isDateInRange(this.selectedDateKey(), this.timeline.ovulation()));
+  readonly selectedPrediction = computed(() => !this.timeline.marked() && isDateInRange(this.selectedDateKey(), this.nextPeriodRange()));
+  private readonly weekStart = computed(() => this.lang().startsWith('ru') ? 1 as const : 0 as const);
+  readonly months = computed(() => {
+    const formatter = new Intl.DateTimeFormat(this.lang(), { month: 'short' });
+    return [-2, -1, 0, 1, 2].map(offset => {
+      const date = addMonths(this.displayedMonth(), offset);
+      return { offset, text: formatter.format(date).replace(/\.$/, '').slice(0, 3), label: dateLabel(date, this.lang(), true) };
+    });
+  });
+  readonly weekdays = computed(() => {
+    const first = startOfWeek(this.displayedMonth(), { weekStartsOn: this.weekStart() });
+    const formatter = new Intl.DateTimeFormat(this.lang(), { weekday: 'short' });
+    return Array.from({ length: 7 }, (_, i) => formatter.format(addDays(first, i)));
+  });
+  readonly calendarDays = computed(() => {
+    const month = this.displayedMonth();
+    const options = { weekStartsOn: this.weekStart() };
+    const dates = eachDayOfInterval({
+      start: startOfWeek(month, options),
+      end: endOfWeek(endOfMonth(month), options),
+    });
+    const formatter = new Intl.DateTimeFormat(this.lang(), { dateStyle: 'full' });
+    return dates.map(date => {
+      const dateKey = localKey(date);
+      const marked = this.timeline.days().has(dateKey);
+      const predicted = !marked && isDateInRange(dateKey, this.nextPeriodRange());
+      const ovulation = isDateInRange(dateKey, this.timeline.ovulation());
+      const entry = !!this.logs.entryForDate(dateKey);
+      const today = this.selection.today() === dateKey;
+      const label = [
+        formatter.format(date), today && this.translate.instant('CalendarToday'),
+        marked && this.translate.instant('Rhythm.Marked'),
+        predicted && this.translate.instant('DayDetailsExpectedPeriodDay'),
+        ovulation && this.translate.instant('DayDetailsOvulationDay'),
+        entry && this.translate.instant('Rhythm.Entry'),
+      ].filter(Boolean).join(', ');
+      return { dateKey, label, today, marked, predicted, ovulation, entry,
+        day: date.getDate(), outside: !isSameMonth(date, month) };
+    });
   });
 
-  calendarDays = computed(() => this.buildCalendarDays());
-
-  readonly selectedLogEntry = computed(() => {
-    const dateKey = this.selectedDateKey();
-    return dateKey ? this.logEntriesService.entryForDate(dateKey) : null;
-  });
-
-  cyclePrediction = computed(() => this.cyclePredictionService.cyclePredictions());
-
-  readonly nextPeriodRange = computed(() =>
-    predictedPeriodRange(
-      this.cyclePrediction()?.nextPeriod,
-      this.cycleSettingsService.resolvedSettings().periodLength,
-    ),
-  );
-
-  private async addPeriodDay(day: CalendarDay): Promise<void> {
-    await this.syncStorage.recordLocalUpsert('periodDay', {
-      dateKey: day.dateKey,
-      year: day.date.getFullYear(),
-      month: day.date.getMonth(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+  selectDate(day: { dateKey: string }): void {
+    this.selection.select(day.dateKey);
   }
 
-  private async deletePeriodDay(dateKey: string): Promise<void> {
-    await this.syncStorage.recordLocalDelete('periodDay', dateKey);
+  moveDay(event: KeyboardEvent, key: string): void {
+    const offset = dayOffsets[event.key];
+    if (!offset || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const next = localKey(addDays(fromDateKey(key), offset));
+    if (!this.selection.select(next)) return;
+    afterNextRender(() => {
+      this.dayButtons()?.nativeElement.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    }, { injector: this.injector });
   }
 
-  get monthLabel(): string {
-    const locale = this.translate.currentLang() || 'en-US';
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
-      this.displayedMonth(),
-    );
+  shift(direction: number): void {
+    this.selection.select(localKey(addMonths(this.selection.date(), direction)));
   }
 
-  get selectedDateLabel(): string {
-    if (!this.selectedDateKey()) {
-      return this.translate.instant('SelectDateToMarkAsPeriodDay');
-    }
-
-    const locale = this.translate.currentLang() || 'en-US';
-    return new Intl.DateTimeFormat(locale, {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    }).format(fromDateKey(this.selectedDateKey()!));
-  }
-
-  dayAriaLabel(date: Date): string {
-    return new Intl.DateTimeFormat(this.translate.currentLang() || 'en', {
-      dateStyle: 'full',
-    }).format(date);
-  }
-
-  get toggleLabel(): string {
-    if (!this.selectedDateKey()) {
-      return 'ChooseADay';
-    }
-
-    return this.isPeriodDay(this.selectedDateKey() ?? '') ? 'RemovePeriodDay' : 'MarkAsPeriodDay';
-  }
-
-  buildCalendarDays(): CalendarDay[] {
-    const firstDayOfMonth = this.startOfMonth(this.displayedMonth());
-    const startOffset = firstDayOfMonth.getDay();
-    const gridStartDate = new Date(
-      firstDayOfMonth.getFullYear(),
-      firstDayOfMonth.getMonth(),
-      firstDayOfMonth.getDate() - startOffset,
-    );
-    const todayKey = this.toDateKey(new Date());
-
-    return Array.from({ length: 42 }, (_, index) => {
-      const date = new Date(
-        gridStartDate.getFullYear(),
-        gridStartDate.getMonth(),
-        gridStartDate.getDate() + index,
-      );
-      const dateKey = this.toDateKey(date);
-
-      return {
-        date,
-        dateKey,
-        dayNumber: date.getDate(),
-        isCurrentMonth: date.getMonth() === this.displayedMonth().getMonth(),
-        isToday: dateKey === todayKey,
-        isSelected: dateKey === this.selectedDateKey(),
-        isPeriodDay: this.isPeriodDay(dateKey),
-      };
-    });
-  }
-
-  changeMonth(offset: number): void {
-    this.displayedMonth.set(
-      new Date(this.displayedMonth().getFullYear(), this.displayedMonth().getMonth() + offset, 1),
-    );
-  }
-
-  selectDate(day: CalendarDay): void {
-    this.selectedDateKey.set(day.dateKey);
-  }
-
-  openEditLogs(): void {
-    const dateKey = this.selectedDateKey();
-    if (!dateKey) {
-      return;
-    }
-    this.logEntriesService.openEditLog(dateKey);
-  }
-
-  async toggleSelectedPeriodDay(): Promise<void> {
-    const dateKey = this.selectedDateKey();
-    if (!dateKey || this.isSavingPeriodDay()) {
-      return;
-    }
-
-    const selectedDate = this.calendarDays().find((day) => day.dateKey === dateKey);
-    if (!selectedDate) {
-      return;
-    }
-
-    this.isSavingPeriodDay.set(true);
-    try {
-      const existing = await db.periodDays.get(dateKey);
-      if (existing) {
-        await this.deletePeriodDay(dateKey);
-      } else {
-        await this.addPeriodDay(selectedDate);
-      }
-      await this.calculatePredictions();
-    } finally {
-      this.isSavingPeriodDay.set(false);
-    }
-  }
-
-  private async calculatePredictions(): Promise<void> {
-    const periodDays = await db.periodDays.orderBy('dateKey').toArray();
-    await this.cyclePredictionService.calculatePredictions({
-      periodStarts: derivePeriodStarts(periodDays),
-    });
-  }
-
-  private isPeriodDay(dateKey: string): boolean {
-    return this.periodDays().some((record) => record.dateKey === dateKey);
-  }
-
-  private startOfMonth(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-  }
-
-  private toDateKey(date: Date): string {
-    const year = date.getFullYear();
-    const month = `${date.getMonth() + 1}`.padStart(2, '0');
-    const day = `${date.getDate()}`.padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
-  protected isDateInRange(
-    date: Date | string,
-    range: { start: string; end: string } | null,
-  ): boolean {
-    return isDateInRange(date, range);
+  toggleSelectedPeriodDay(): Promise<void> {
+    return this.timeline.toggle();
   }
 }

@@ -1,0 +1,8 @@
+.profile-page-shell, .profile-panels { display: grid; gap: 1.5rem; align-content: start; }
+@media (min-width: 900px) {
+  .profile-page-shell { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+.profile-page-shell, .profile-panels { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .profile-page-shell { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

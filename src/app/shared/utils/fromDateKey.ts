@@ -1,4 +1,3 @@
 export function fromDateKey(dateKey: string): Date {
-  const [year, month, day] = dateKey.split('-').map(Number);
-  return new Date(year, month - 1, day);
+  return new Date(dateKey + 'T00:00:00');
 }

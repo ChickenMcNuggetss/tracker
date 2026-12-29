@@ -1,30 +1,28 @@
-<div class="dashboard-page">
-  <header class="dashboard-hero">
-    <p class="dashboard-eyebrow">{{ 'HomeDashboard' | translate }}</p>
-    <!-- <h1>{{ 'HomeTitle' | translate }}</h1> -->
-    <!-- <p class="dashboard-copy">{{ 'HomeCopy' | translate }}</p> -->
-  </header>
-
-  <section class="dashboard-grid" [attr.aria-label]="'CycleOverview' | translate">
-    <app-current-cycle-day-card
-      [cycleDay]="dashboard().currentCycleDay"
-      [cycleLength]="dashboard().cycleLength"
-    />
-
-    <app-days-until-next-period-card
-      [daysUntilNextPeriod]="dashboard().daysUntilNextPeriod"
-      [cycleLength]="dashboard().cycleLength"
-    />
-  </section>
-
-  <section class="dashboard-logs" [attr.aria-label]="'LogOverlayQuickTitle' | translate">
-    <div class="calendar-details">
-      <app-day-details
-        [dateKey]="selectedDateKey"
-        [entry]="selectedLogEntry()"
-        (editRequested)="openEditLogs()"
-      />
+<main class="dashboard-page rhythm">
+  <section class="dates">
+    <app-date-heading/>
+    <div class="week" (appSwipe)="shift($event)">
+      @for (date of week(); track $index) {
+        <button type="button" [attr.aria-label]="date.label" [attr.aria-pressed]="date.key === selection.key()"
+          [attr.aria-current]="date.key === selection.today() ? 'date' : null" (click)="selection.select(date.key)">
+          <span>{{ date.short }}</span>{{ date.day }}
+        </button>
+      }
     </div>
   </section>
-</div>
-<app-log-overlay />
+  <section class="cycle" [attr.aria-label]="'CycleOverview' | translate">
+    <app-cycle-dial [position]="timeline.current()" [marks]="timeline.days()" [label]="label()"
+      (selected)="selection.select($event)"/>
+    <p role="status">
+      @if (!timeline.ready()) { {{ 'CalendarLoading' | translate }} }
+      @else if (timeline.current() && timeline.starts().length === 1) { {{ 'Rhythm.NotEnough' | translate }} }
+      @else if (timeline.marked()) { {{ 'Rhythm.Marked' | translate }} }
+      @else if (!timeline.current()) { {{ 'Rhythm.Begin' | translate }} }
+      @else if (timeline.current()?.nextStart) { {{ 'Rhythm.Past' | translate }} }
+      @else if (forecast()) { {{ 'Rhythm.Expected' | translate:{ date: forecast() } }} }
+      @else { {{ 'Rhythm.NotEnough' | translate }} }
+    </p>
+    <app-period-action/>
+  </section>
+  <app-journal/>
+</main>

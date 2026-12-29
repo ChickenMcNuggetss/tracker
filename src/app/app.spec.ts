@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { computed, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
@@ -10,8 +10,11 @@ import {
 } from '@ngx-translate/core';
 import { App } from './app';
 import { routes } from './app.routes';
+import { DaySelection } from './core/services/day-selection.service';
 import { CycleSettingsService } from './core/services/cycle-settings.service';
 import { AppUpdateService } from './core/services/app-update.service';
+import { StorageStatusService } from './core/db/storage-status.service';
+import { ThemeService } from './core/services/theme.service';
 import { LogEntriesService } from './core/services/log-entries.service';
 import { HomePage } from './pages/home/home-page';
 import { ProfilePage } from './pages/profile-page/profile-page';
@@ -25,6 +28,8 @@ import { OnboardingPage } from './pages/onboarding-page/onboarding-page';
 
 vi.mock('./core/db/tracker-db', () => ({
   db: {
+    accountBinding: { get: async () => undefined },
+    ...Object.fromEntries(['serverSyncState', 'localImports', 'logEntries', 'cycleSettings', 'syncTombstones', 'localImportItems', 'syncChanges', 'syncEntities', 'syncConflicts', 'serverOutbox', 'serverEntities', 'serverConflicts'].map((name) => [name, { toArray: async () => [] }])),
     periodDays: {
       orderBy: () => ({ toArray: async () => [] }),
       toArray: async () => [],
@@ -39,7 +44,7 @@ vi.mock('dexie', async () => {
   return {
     ...actual,
     liveQuery: (querier: () => Promise<unknown>) => new Observable((subscriber) => {
-      void querier().then((value) => subscriber.next(value));
+      void querier().then((value) => subscriber.next(value), (error) => subscriber.error(error));
     }),
   };
 });
@@ -115,6 +120,7 @@ function createLogEntriesMock() {
   return {
     overlayState,
     entries: logEntries,
+    ready: signal(true),
     latestEntry: computed(() => logEntries()[0] ?? null),
     openQuickLog: vi.fn((dateKey = '2026-06-04') => {
       overlayState.set({ mode: 'quick', dateKey });
@@ -142,6 +148,7 @@ describe('App', () => {
       imports: [App, HomePage, CalendarPage, ProfilePage, OnboardingPage],
       providers: [
         provideRouter(routes),
+        { provide: StorageStatusService, useValue: { issue: signal(null), reportWriteFailure: vi.fn() } },
         provideTranslateService({
           loader: provideTranslateLoader(() => new TestTranslateLoader()),
           fallbackLang: 'en',
@@ -231,6 +238,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
+    TestBed.inject(ThemeService).apply('dark');
     expect(document.body.classList.contains('theme-dark')).toBe(true);
   });
 
@@ -241,7 +249,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('app-navigation')).not.toBeNull();
-    expect(compiled.textContent).toContain('Dashboard');
+    expect(compiled.textContent).toContain('CalendarToday');
     expect(compiled.textContent).toContain('Calendar');
     expect(compiled.textContent).toContain('Profile');
   });
@@ -264,8 +272,8 @@ describe('App', () => {
     const route = harness.routeNativeElement as HTMLElement;
 
     expect(route.querySelector('.dashboard-page')).not.toBeNull();
-    expect(route.querySelector('app-current-cycle-day-card')).not.toBeNull();
-    expect(route.querySelector('app-days-until-next-period-card')).not.toBeNull();
+    expect(route.querySelector('app-cycle-dial')).not.toBeNull();
+    expect(route.querySelector('app-journal')).not.toBeNull();
   });
 
   it('should render the calendar route', async () => {
@@ -275,6 +283,28 @@ describe('App', () => {
     await harness.navigateByUrl('/calendar', CalendarPage);
 
     expect(harness.routeNativeElement?.querySelector('app-calendar')).not.toBeNull();
+  });
+
+  it('moves through the calendar by keyboard and focuses the selected day journal on navigation', async () => {
+    await setup(true);
+    const selection = TestBed.inject(DaySelection);
+    selection.select('2026-06-30');
+    const harness = await RouterTestingHarness.create('/calendar');
+    const calendar = harness.routeNativeElement!;
+    const day = calendar.querySelector<HTMLButtonElement>('.day-cell[tabindex="0"]')!;
+    day.focus();
+    day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    harness.detectChanges();
+
+    expect(selection.key()).toBe('2026-07-01');
+    expect(calendar.ownerDocument.activeElement).toBe(calendar.querySelector('.day-cell[tabindex="0"]'));
+
+    calendar.querySelector<HTMLButtonElement>('.day-details-edit')!.click();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/home'));
+    harness.detectChanges();
+
+    expect(selection.key()).toBe('2026-07-01');
+    expect(harness.routeNativeElement?.querySelector('#mood')).toBe(calendar.ownerDocument.activeElement);
   });
 
   it('should render the profile route', async () => {

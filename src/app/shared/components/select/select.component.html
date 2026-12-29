@@ -19,14 +19,15 @@
   [attr.data-open]="isOpen() ? 'true' : null"
 >
   @if (label()) {
-    <label class="select__label">
+    <span class="select__label">
       {{ label() }}
-    </label>
+    </span>
   }
 
   <button
     type="button"
     class="select__control"
+    [attr.aria-label]="label() ? label() + ': ' + (selectedOption?.label() || value()) : null"
     [attr.name]="name()"
     [disabled]="disabled()"
     [attr.aria-expanded]="isOpen()"
