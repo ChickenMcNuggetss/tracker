@@ -19,6 +19,7 @@
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
+          "/icons/contour-*.png",
           "/*.css",
           "/*.js"
         ]
