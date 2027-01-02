@@ -3,9 +3,9 @@
     <app-date-heading/>
     <div class="week" (appSwipe)="shift($event)">
       @for (date of week(); track $index) {
-        <button type="button" [attr.aria-label]="date.label" [attr.aria-pressed]="date.key === selection.key()"
+        <button type="button" [disabled]="date.disabled" [attr.aria-label]="date.label" [attr.aria-pressed]="date.key === selection.key()"
           [attr.aria-current]="date.key === selection.today() ? 'date' : null" (click)="selection.select(date.key)">
-          <span>{{ date.short }}</span>{{ date.day }}
+          <span>{{ date.short }}</span><strong>{{ date.day }}</strong>
         </button>
       }
     </div>

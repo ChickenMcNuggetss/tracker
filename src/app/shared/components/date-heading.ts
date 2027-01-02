@@ -13,21 +13,26 @@ export { dateLabel } from '../utils/date-label';
   template: `
     <h1>
       <button #trigger type="button" aria-haspopup="dialog" (click)="opened.set(true)"
-        [attr.aria-label]="('Rhythm.ChooseDate' | translate) + ' · ' + label()">
-        {{ label() }}
+        [attr.aria-label]="(action() | translate) + ' · ' + accessibleDate()">
+        <span>{{ label() }}</span>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.5" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6M17 2v6M3 10h18M7 14h2m2 0h2m2 0h2M7 17h2"/>
+          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
         </svg>
       </button>
     </h1>
     @if (opened()) {
-      <app-date-picker (dismissed)="opened.set(false); trigger.focus()" />
+      <app-date-picker [monthOnly]="month()" (dismissed)="opened.set(false); trigger.focus()" />
     }`,
   styles: `
-    h1 { position: relative; flex-wrap: wrap; }
-    button { overflow-wrap: anywhere; min-width: 0; font: inherit; letter-spacing: inherit; text-align: left; min-height: 2.75rem; }
-    svg { color: var(--color-accent); margin-inline-start: .2em; vertical-align: middle; }
+    :host { display: block; min-width: 0; }
+    button {
+      display: inline-flex; align-items: center; gap: .35em; min-width: 0;
+      min-height: 2.75rem; font: inherit; letter-spacing: inherit; text-align: start;
+    }
+    span { overflow-wrap: anywhere; }
+    svg { flex: none; color: var(--color-accent-strong); }
+    @media (max-width: 768px) { :host h1 { padding-inline-end: calc(44px + .5rem); } }
   `,
 })
 export class DateHeading {
@@ -35,5 +40,11 @@ export class DateHeading {
   readonly month = input(false);
   readonly opened = signal(false);
   private readonly language = inject(TranslateService).currentLang;
-  readonly label = computed(() => dateLabel(this.selection.date(), this.language() || 'en', this.month()));
+  private readonly lang = computed(() => this.language() || 'en');
+  readonly action = computed(() => this.month() ? 'Rhythm.ChooseMonth' : 'Rhythm.ChooseDate');
+  readonly label = computed(() => this.month()
+    ? dateLabel(this.selection.date(), this.lang(), true)
+    : new Intl.DateTimeFormat(this.lang(), { day: 'numeric', month: 'long' }).format(this.selection.date()));
+  readonly accessibleDate = computed(() => this.month() ? this.label()
+    : new Intl.DateTimeFormat(this.lang(), { dateStyle: 'full' }).format(this.selection.date()));
 }

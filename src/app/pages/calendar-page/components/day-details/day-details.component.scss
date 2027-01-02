@@ -1,5 +1,6 @@
-header { display: flex; align-items: center; gap: 1rem; }
-app-cycle-dial { width: 4.875rem; flex-shrink: 0; }
+header { display: flex; align-items: center; gap: min(1rem, 5%); }
+header > div { min-width: 0; overflow-wrap: anywhere; }
+app-cycle-dial { width: min(4.875rem, 26%); flex-shrink: 0; }
 header h2 { font-size: 1.2rem; }
 p, dt { color: var(--color-text-secondary); font-weight: 600; }
 header p { margin: .25rem 0 0; }

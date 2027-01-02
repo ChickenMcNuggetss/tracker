@@ -1,11 +1,15 @@
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .calendar-layout > section { container-type: inline-size; }
 .months, .grid { display: grid; gap: .3rem; text-align: center; border-bottom: 1px solid var(--color-border-divider); }
-.months { grid-template-columns: repeat(5, minmax(0,1fr)); padding: .8rem 0; }
-.months button {
-  text-transform: capitalize; min-height: 2.75rem; border-radius: 2rem; color: var(--color-text-secondary); font-size: .875rem;
-  &[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; color: var(--color-accent-strong); background: var(--color-surface-selected); font-weight: 800; }
+.months { grid-template-columns: clamp(32px, 10%, 44px) repeat(3, minmax(0, 1fr)) clamp(32px, 10%, 44px); padding: .5rem 0 .75rem; }
+.months button { min-height: 44px; border-radius: 2rem; }
+.months .month {
+  text-transform: capitalize; overflow-wrap: anywhere; font-size: .9375rem;
+  &[aria-pressed=true] { color: var(--color-button-text); background: var(--color-button-primary-start); font-weight: 800; }
 }
+.quarter-arrow { display: grid; place-items: center; }
+.months button:focus-visible { outline-offset: -2px; }
+.months .month[aria-pressed=true]:focus-visible { outline-color: var(--color-button-text); }
 .grid {
   grid-template-columns: repeat(7, minmax(0,1fr)); padding: 1rem 0;
   > span { text-transform: capitalize; font-weight: 600; font-size: .875rem; color: var(--color-text-secondary); margin-bottom: .45rem; }
@@ -49,7 +53,7 @@
 @container (max-width: 16rem) {
   .grid { column-gap: .04rem; }
   .grid > span { font-size: .62rem; }
-  .months button { font-size: .7rem; }
+  .months .month { font-size: .75rem; }
   .day-cell { font-size: .83rem; }
 }
 @media (min-width: 769px) {

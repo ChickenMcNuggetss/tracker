@@ -4,11 +4,12 @@ import { DaySelection } from '../../core/services/day-selection.service';
 import { DatePicker } from './date-picker';
 
 describe('DatePicker', () => {
-  function create(key: string) {
+  function create(key: string, monthOnly = false) {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     const selection = TestBed.inject(DaySelection);
     selection.select(key);
     const fixture = TestBed.createComponent(DatePicker);
+    fixture.componentRef.setInput('monthOnly', monthOnly);
     const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
     dialog.showModal = vi.fn();
     dialog.close = vi.fn();
@@ -43,4 +44,40 @@ describe('DatePicker', () => {
     expect(selection.key()).toBe('2027-01-01');
     expect(dialog.close).toHaveBeenCalledOnce();
   });
+  it('browses twelve months without changing the date and clamps from the original day', () => {
+    const { picker, selection, dialog, fixture } = create('2027-01-31', true);
+    expect(dialog.querySelectorAll('.year-months button')).toHaveLength(12);
+    expect(dialog.querySelector('.year-months [aria-pressed="true"]')?.getAttribute('aria-label')).toBe('January 2027');
+
+    picker.browseYear(1);
+    fixture.detectChanges();
+    expect(picker.viewYear()).toBe(2028);
+    expect(dialog.querySelector('.year-months [aria-pressed="true"]')).toBeNull();
+    expect(selection.key()).toBe('2027-01-31');
+    dialog.querySelector<HTMLButtonElement>('.year-months button:nth-child(2)')?.click();
+    expect(selection.key()).toBe('2028-02-29');
+    expect(dialog.close).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the month picker open for a rejected choice and leaves the date on dismissal', () => {
+    const { picker, selection, dialog } = create('2027-03-31', true);
+    picker.browseYear(-1);
+    selection.beforeChange = () => false;
+    picker.choose(picker.yearMonths()[10].key);
+    expect(dialog.close).not.toHaveBeenCalled();
+    dialog.querySelector<HTMLButtonElement>('.close')?.click();
+    expect(dialog.close).toHaveBeenCalledOnce();
+    expect(selection.key()).toBe('2027-03-31');
+  });
+
+  it.each([
+    ['0001-01-31', -1, 1, '0001-02-28'],
+    ['9999-12-31', 1, 9999, '9999-02-28'],
+  ])('stops at the supported year for %s', (key, direction, year, february) => {
+    const { picker } = create(key, true);
+    picker.browseYear(direction);
+    expect(picker.viewYear()).toBe(year);
+    expect(picker.yearMonths()[1].key).toBe(february);
+  });
+
 });

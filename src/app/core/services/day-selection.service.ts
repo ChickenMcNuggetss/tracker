@@ -25,7 +25,7 @@ export class DaySelection {
     const refresh = () => {
       const wasToday = this.key() === this.today();
       this.today.set(localKey(new Date()));
-      if (wasToday && !this.editing?.()) this.key.set(this.today());
+      if (wasToday && !this.editing?.()) this.select(this.today());
       view.clearTimeout(timer);
       timer = view.setTimeout(refresh, startOfTomorrow().getTime() - Date.now() + 100);
     };

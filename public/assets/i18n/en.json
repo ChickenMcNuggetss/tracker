@@ -1,6 +1,7 @@
 {
   "Rhythm": {
     "ChooseDate": "Choose date",
+    "ChooseMonth": "Choose month",
     "Day": "cycle day",
     "Empty": "no data",
     "DayNumber": "Cycle day {{day}}",
@@ -111,6 +112,10 @@
   "CalendarSaving": "Saving…",
   "CalendarToday": "Today",
   "CalendarYear": "Year",
+  "CalendarPreviousQuarter": "Previous quarter",
+  "CalendarNextQuarter": "Next quarter",
+  "CalendarPreviousYear": "Previous year",
+  "CalendarNextYear": "Next year",
   "CalendarPreviousMonth": "Previous month",
   "CalendarNextMonth": "Next month",
   "CalendarMonthGridLabel": "Monthly calendar",

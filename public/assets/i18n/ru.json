@@ -1,6 +1,7 @@
 {
   "Rhythm": {
     "ChooseDate": "Выбрать дату",
+    "ChooseMonth": "Выбрать месяц",
     "Day": "день цикла",
     "Empty": "нет данных",
     "DayNumber": "{{day}}-й день цикла",
@@ -112,6 +113,10 @@
   "CalendarSaving": "Сохранение…",
   "CalendarToday": "Сегодня",
   "CalendarYear": "Год",
+  "CalendarPreviousQuarter": "Предыдущий квартал",
+  "CalendarNextQuarter": "Следующий квартал",
+  "CalendarPreviousYear": "Предыдущий год",
+  "CalendarNextYear": "Следующий год",
   "CalendarPreviousMonth": "Предыдущий месяц",
   "CalendarNextMonth": "Следующий месяц",
   "CalendarMonthGridLabel": "Ежемесячный календарь",

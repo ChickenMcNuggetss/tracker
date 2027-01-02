@@ -2,14 +2,19 @@
 .dates { container-type: inline-size; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: .55rem -.25rem .25rem; }
 .week button {
-  justify-self: center; width: min(100%, 2.65rem); min-height: 3.45rem; border-radius: 2rem;
-  display: grid; align-content: center; gap: .1rem; font-size: 1rem; overflow-wrap: anywhere;
-  span { font-size: .75rem; text-transform: capitalize; color: var(--color-text-secondary); }
-  &[aria-pressed=true] {
-    background: var(--color-button-primary-start); color: var(--color-button-text); font-weight: 800;
-    span { color: inherit; }
+  width: 100%; min-width: 0; min-height: 3.5rem; border-radius: .75rem;
+  display: grid; place-items: center; align-content: center; gap: .125rem;
+  span { font-size: .75rem; text-transform: capitalize; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+  strong {
+    width: min(100%, max(34px, 1.75em)); aspect-ratio: 1;
+    display: grid; place-items: center; border-radius: 50%; font-size: 1rem; font-weight: 650;
   }
-  &[aria-current]:not([aria-pressed=true]) { text-decoration: underline; text-underline-offset: .2em; }
+  &[aria-pressed=true] {
+    strong { background: var(--color-button-primary-start); color: var(--color-button-text); font-weight: 800; }
+    span { color: var(--color-accent-strong); font-weight: 800; }
+  }
+  &[aria-current]:not([aria-pressed=true]) strong { text-decoration: underline; text-underline-offset: .2em; }
+  &:focus-visible { outline-offset: -2px; }
 }
 .cycle { text-align: center; }
 app-cycle-dial { width: min(100%, 70vw, 21rem); margin: 0 auto; }
@@ -17,7 +22,7 @@ p { font-size: .875rem; font-weight: 600; margin: .55rem 0 1rem; }
 app-period-action { margin: auto; width: 90%; }
 app-journal { margin-top: 1.15rem; min-width: 0; }
 @container (max-width: 16rem) {
-  .week button { font-size: .85rem; }
+  .week button strong { font-size: .85rem; }
   .week button span { font-size: .62rem; }
 }
 @media (min-width: 769px) {

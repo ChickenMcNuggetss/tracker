@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender,
-  computed, inject, output, signal, viewChild,
+  computed, inject, input, output, signal, viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { addDays, addMonths, startOfMonth, startOfWeek } from 'date-fns';
@@ -20,6 +20,7 @@ const offsets: Readonly<Record<string, number>> = {
   styleUrl: './date-picker.scss',
 })
 export class DatePicker {
+  readonly monthOnly = input(false);
   readonly dismissed = output<void>();
   readonly selection = inject(DaySelection);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -27,6 +28,7 @@ export class DatePicker {
   private readonly language = inject(TranslateService).currentLang;
   private readonly lang = computed(() => this.language() || 'en');
   readonly cursor = signal(this.selection.date());
+  readonly viewYear = signal(this.selection.date().getFullYear());
   readonly active = computed(() => localKey(this.cursor()));
   readonly title = computed(() => new Intl.DateTimeFormat(this.lang(), { month: 'long' }).format(this.cursor()));
   readonly months = computed(() => {
@@ -35,6 +37,20 @@ export class DatePicker {
       const date = addMonths(this.cursor(), offset);
       return { offset, text: format.format(date).replace(/\.$/, '').slice(0, 3),
         label: dateLabel(date, this.lang(), true), disabled: !this.inRange(date) };
+    });
+  });
+  readonly yearMonths = computed(() => {
+    const selected = this.selection.date();
+    const year = this.viewYear();
+    const formatter = new Intl.DateTimeFormat(this.lang(), { month: 'short' });
+    return Array.from({ length: 12 }, (_, index) => {
+      const date = addMonths(selected, (year - selected.getFullYear()) * 12 + index - selected.getMonth());
+      return {
+        key: localKey(date),
+        text: formatter.format(date).replace(/\.$/, ''),
+        label: dateLabel(date, this.lang(), true),
+        selected: year === selected.getFullYear() && index === selected.getMonth(),
+      };
     });
   });
   private readonly start = computed(() => startOfWeek(startOfMonth(this.cursor()), {
@@ -56,7 +72,11 @@ export class DatePicker {
   constructor() {
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
-      this.focusDay();
+      if (this.monthOnly()) {
+        this.dialog().nativeElement.querySelector<HTMLButtonElement>('.year-months [aria-pressed="true"]')?.focus();
+      } else {
+        this.focusDay();
+      }
     });
   }
 
@@ -66,6 +86,17 @@ export class DatePicker {
 
   shift(offset: number): void {
     this.move(addMonths(this.cursor(), offset));
+  }
+
+  browseYear(direction: number): void {
+    const year = this.viewYear() + direction;
+    if (year < 1 || year > 9999) return;
+    this.viewYear.set(year);
+    if (year === 1 || year === 9999) {
+      afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.year-label')?.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 
   changeYear(field: HTMLInputElement): void {

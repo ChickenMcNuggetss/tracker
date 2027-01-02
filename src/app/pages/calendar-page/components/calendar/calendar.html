@@ -1,16 +1,26 @@
 <main class="calendar-layout rhythm">
   <section [attr.aria-label]="'CalendarMonthGridLabel' | translate">
     <app-date-heading [month]="true"/>
-    <div class="months" (appSwipe)="shift($event)">
-      @for (month of months(); track month.offset) {
-        <button type="button" [attr.aria-label]="month.label" [attr.aria-pressed]="month.offset === 0"
+    <div class="months" (appSwipe)="shiftQuarter($event)">
+      <button class="quarter-arrow" type="button" [attr.aria-label]="'CalendarPreviousQuarter' | translate"
+        [disabled]="!canMoveQuarterBack()" (click)="shiftQuarter(-1)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      @for (month of months(); track month.index) {
+        <button class="month" type="button" [attr.aria-label]="month.label" [attr.aria-pressed]="month.offset === 0"
           (click)="shift(month.offset)">{{ month.text }}</button>
       }
+      <button class="quarter-arrow" type="button" [attr.aria-label]="'CalendarNextQuarter' | translate"
+        [disabled]="!canMoveQuarterForward()" (click)="shiftQuarter(1)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
     </div>
     <div #dayButtons class="grid" (appSwipe)="shift($event)">
       @for (weekday of weekdays(); track $index) { <span aria-hidden="true">{{ weekday }}</span> }
       @for (day of calendarDays(); track day.dateKey) {
-        <button type="button" class="day-cell" [attr.aria-label]="day.label"
+        <button type="button" class="day-cell" [disabled]="day.disabled" [attr.aria-label]="day.label"
           [class.outside]="day.outside" [class.marked]="day.marked" [class.predicted]="day.predicted"
           [class.ovulation]="day.ovulation" [class.entry]="day.entry"
           [attr.aria-current]="day.today ? 'date' : null" [attr.aria-pressed]="day.dateKey === selectedDateKey()"

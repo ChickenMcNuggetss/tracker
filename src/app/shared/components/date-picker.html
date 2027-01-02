@@ -1,34 +1,60 @@
-<dialog #dialog [attr.aria-label]="'Rhythm.ChooseDate' | translate"
+<dialog #dialog [attr.aria-label]="(monthOnly() ? 'Rhythm.ChooseMonth' : 'Rhythm.ChooseDate') | translate"
   (close)="dismissed.emit()" (click)="$event.target === dialog && dialog.close()">
   <div class="panel">
     <header>
-      <h2 aria-live="polite">{{ title() }} <span>{{ cursor().getFullYear() }}</span></h2>
-      <input #year type="text" inputmode="numeric" maxlength="4" [attr.aria-label]="'CalendarYear' | translate"
-        [value]="cursor().getFullYear()" (focus)="year.select()" (change)="changeYear(year)"
-        (keydown.enter)="confirmYear($event, year)"/>
+      @if (monthOnly()) {
+        <h2>{{ 'Rhythm.ChooseMonth' | translate }}</h2>
+      } @else {
+        <h2 aria-live="polite">{{ title() }} <span>{{ cursor().getFullYear() }}</span></h2>
+        <input #year type="text" inputmode="numeric" maxlength="4" [attr.aria-label]="'CalendarYear' | translate"
+          [value]="cursor().getFullYear()" (focus)="year.select()" (change)="changeYear(year)"
+          (keydown.enter)="confirmYear($event, year)"/>
+      }
       <button type="button" class="close" [attr.aria-label]="'CloseDialog' | translate" (click)="dialog.close()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </header>
-    <div (appSwipe)="shift($event)">
-      <div class="months">
-        @for (month of months(); track month.offset) {
-          <button type="button" [attr.aria-label]="month.label" [disabled]="month.disabled"
-            [attr.aria-pressed]="month.offset === 0" (click)="shift(month.offset)">{{ month.text }}</button>
+    @if (monthOnly()) {
+      <div class="year-nav">
+        <button type="button" [disabled]="viewYear() === 1" [attr.aria-label]="'CalendarPreviousYear' | translate"
+          (click)="browseYear(-1)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <span class="year-label" tabindex="-1" aria-live="polite">{{ viewYear() }}</span>
+        <button type="button" [disabled]="viewYear() === 9999" [attr.aria-label]="'CalendarNextYear' | translate"
+          (click)="browseYear(1)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="year-months">
+        @for (month of yearMonths(); track $index) {
+          <button type="button" [attr.aria-label]="month.label" [attr.aria-pressed]="month.selected"
+            (click)="choose(month.key)">{{ month.text }}</button>
         }
       </div>
-      <div class="days">
-        @for (weekday of weekdays(); track $index) { <span aria-hidden="true">{{ weekday }}</span> }
-        @for (date of days(); track $index) {
-          <button type="button" [disabled]="date.disabled" [class.outside]="date.outside"
-            [attr.aria-label]="date.label" [attr.aria-pressed]="selection.key() === date.key"
-            [attr.aria-current]="selection.today() === date.key ? 'date' : null"
-            [tabindex]="active() === date.key ? 0 : -1"
-            (click)="choose(date.key)" (keydown)="navigate($event)">{{ date.day }}</button>
-        }
+    } @else {
+      <div (appSwipe)="shift($event)">
+        <div class="months">
+          @for (month of months(); track month.offset) {
+            <button type="button" [attr.aria-label]="month.label" [disabled]="month.disabled"
+              [attr.aria-pressed]="month.offset === 0" (click)="shift(month.offset)">{{ month.text }}</button>
+          }
+        </div>
+        <div class="days">
+          @for (weekday of weekdays(); track $index) { <span aria-hidden="true">{{ weekday }}</span> }
+          @for (date of days(); track $index) {
+            <button type="button" [disabled]="date.disabled" [class.outside]="date.outside"
+              [attr.aria-label]="date.label" [attr.aria-pressed]="selection.key() === date.key"
+              [attr.aria-current]="selection.today() === date.key ? 'date' : null"
+              [tabindex]="active() === date.key ? 0 : -1"
+              (click)="choose(date.key)" (keydown)="navigate($event)">{{ date.day }}</button>
+          }
+        </div>
       </div>
-    </div>
-    <button class="secondary" type="button" (click)="choose(selection.today())">{{ 'CalendarToday' | translate }}</button>
+      <button class="secondary" type="button" (click)="choose(selection.today())">{{ 'CalendarToday' | translate }}</button>
+    }
   </div>
 </dialog>

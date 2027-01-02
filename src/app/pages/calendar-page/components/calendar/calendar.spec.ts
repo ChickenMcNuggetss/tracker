@@ -111,7 +111,7 @@ describe('Calendar', () => {
       return record;
     });
     const component = TestBed.createComponent(Calendar).componentInstance;
-    component.displayedMonth.set(new Date(2020, 0, 1));
+    component.selection.select('2020-01-01');
     const [firstDay, secondDay] = component.calendarDays();
     component.selectDate(firstDay);
 
@@ -138,7 +138,7 @@ describe('Calendar', () => {
 
   it('recalculates from fresh sorted records after additions and deletions', async () => {
     const component = TestBed.createComponent(Calendar).componentInstance;
-    component.displayedMonth.set(new Date(2020, 0, 1));
+    component.selection.select('2020-01-01');
     const selectedDay = component.calendarDays()[7];
     component.selectDate(selectedDay);
 
@@ -218,7 +218,7 @@ describe('Calendar', () => {
       ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
     const fixture = TestBed.createComponent(Calendar);
     await vi.waitFor(() => expect(fixture.componentInstance.timeline.ready()).toBe(true));
-    fixture.componentInstance.displayedMonth.set(new Date(2026, 10, 1));
+    fixture.componentInstance.selection.select('2026-11-01');
     const day = fixture.componentInstance.calendarDays().find(item => item.dateKey === '2026-11-03')!;
     fixture.componentInstance.selectDate(day);
     fixture.detectChanges();
@@ -250,6 +250,62 @@ describe('Calendar', () => {
     expect(component.calendarDays()).toHaveLength(35);
     component.selection.select('2026-08-01');
     expect(component.calendarDays()).toHaveLength(42);
+  });
+
+  it.each([
+    ['2027-02-15', '2027-05-15', ['April 2027', 'May 2027', 'June 2027']],
+    ['2026-11-30', '2027-02-28', ['January 2027', 'February 2027', 'March 2027']],
+    ['2027-11-30', '2028-02-29', ['January 2028', 'February 2028', 'March 2028']],
+    ['2027-01-31', '2027-04-30', ['April 2027', 'May 2027', 'June 2027']],
+  ])('moves %s by a full quarter in one step', (from, to, labels) => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select(from);
+    component.shiftQuarter(1);
+    expect(component.selectedDateKey()).toBe(to);
+    expect(component.months().map(month => month.label)).toEqual(labels);
+  });
+
+  it('keeps the quarter in place inside it and updates the grid and heading across quarters', () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2027-01-31');
+    const quarter = component.months().map(month => month.label);
+    component.shift(component.months()[1].offset);
+    expect(component.selectedDateKey()).toBe('2027-02-28');
+    expect(component.months().map(month => month.label)).toEqual(quarter);
+
+    component.selection.select('2027-03-31');
+    component.selection.beforeChange = () => false;
+    component.shift(1);
+    expect(component.selectedDateKey()).toBe('2027-03-31');
+    expect(component.months().map(month => month.label)).toEqual(quarter);
+    component.selection.beforeChange = undefined;
+    component.shift(1);
+    expect(component.selectedDateKey()).toBe('2027-04-30');
+    expect(component.months()[0].label).toBe('April 2027');
+    const may = component.calendarDays().find(day => day.dateKey === '2027-05-01')!;
+    component.selectDate(may);
+    expect(component.selectedDateKey()).toBe('2027-05-01');
+    expect(component.months()[1].offset).toBe(0);
+  });
+
+  it('suppresses the click following a quarter swipe on a month button', () => {
+    const fixture = TestBed.createComponent(Calendar);
+    const component = fixture.componentInstance;
+    component.selection.select('2027-02-15');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const month = root.querySelectorAll<HTMLButtonElement>('.months .month')[0];
+
+    for (const [type, clientX] of [['pointerdown', 94], ['pointerup', 40]] as const) {
+      month.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX }), {
+        isPrimary: true, pointerId: 1,
+      }));
+    }
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    month.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(component.selectedDateKey()).toBe('2027-05-15');
   });
 
   it('refreshes after a remote edit that arrives while a local period write is in progress', async () => {

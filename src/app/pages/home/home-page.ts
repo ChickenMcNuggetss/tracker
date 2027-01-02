@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { addDays } from 'date-fns';
+import { addDays, startOfWeek } from 'date-fns';
+import { isDateKey } from '../../core/db/domain-validation';
 import { CycleTimeline } from '../../core/services/cycle-timeline.service';
 import { DaySelection, localKey } from '../../core/services/day-selection.service';
 import { CycleDial } from '../../shared/components/cycle-dial/cycle-dial';
@@ -29,9 +30,12 @@ export class HomePage {
   readonly week = computed(() => {
     const lang = this.language() || 'en';
     const short = new Intl.DateTimeFormat(lang, { weekday: 'short' });
+    const full = new Intl.DateTimeFormat(lang, { dateStyle: 'full' });
+    const monday = startOfWeek(this.selection.date(), { weekStartsOn: 1 });
     return Array.from({ length: 7 }, (_, index) => {
-      const date = addDays(this.selection.date(), index - 3);
-      return { key: localKey(date), label: dateLabel(date, lang), short: short.format(date), day: date.getDate() };
+      const date = addDays(monday, index);
+      const key = localKey(date);
+      return { key, label: full.format(date), short: short.format(date), day: date.getDate(), disabled: !isDateKey(key) };
     });
   });
   readonly forecast = computed(() => {
