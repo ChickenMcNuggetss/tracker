@@ -49,7 +49,7 @@ export interface ProfileSettingsType {
   updatedAt: string;
 }
 
-export type CyclePredictionType = Prediction & { id: 'default'; updatedAt: string };
+export type CyclePredictionType = Prediction & { id: 'default'; updatedAt: string; periodStarts?: string[] };
 
 export type SyncEntityKind = 'periodDay' | 'cycleSettings' | 'logEntry' | 'profileSettings';
 

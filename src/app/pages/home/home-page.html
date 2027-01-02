@@ -15,13 +15,15 @@
       (selected)="selection.select($event)"/>
     <p role="status">
       @if (!timeline.ready()) { {{ 'CalendarLoading' | translate }} }
-      @else if (timeline.current() && timeline.starts().length === 1) { {{ 'Rhythm.NotEnough' | translate }} }
       @else if (timeline.marked()) { {{ 'Rhythm.Marked' | translate }} }
       @else if (!timeline.current()) { {{ 'Rhythm.Begin' | translate }} }
       @else if (timeline.current()?.nextStart) { {{ 'Rhythm.Past' | translate }} }
       @else if (forecast()) { {{ 'Rhythm.Expected' | translate:{ date: forecast() } }} }
-      @else { {{ 'Rhythm.NotEnough' | translate }} }
+      @else if (!timeline.forecastPending()) { {{ 'Rhythm.NotEnough' | translate }} }
     </p>
+    @if (timeline.ready() && timeline.missingPeriods()) {
+      <p role="status">{{ 'Rhythm.ForecastMissing' | translate:{ count: timeline.missingPeriods() } }}</p>
+    }
     <app-period-action/>
   </section>
   <app-journal/>

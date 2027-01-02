@@ -153,19 +153,35 @@ describe('Calendar', () => {
     expect(calculatePredictions).toHaveBeenNthCalledWith(2, { periodStarts: [] });
   });
 
+  const forecastStarts = ['2026-08-11', '2026-09-08', '2026-10-06'];
+
   function seedHistory(): void {
-    for (const month of [8, 9]) {
-      const dateKey = month === 8 ? '2026-09-08' : '2026-10-06';
+    for (const month of [7, 8, 9]) {
+      const dateKey = month === 7 ? '2026-08-11' : month === 8 ? '2026-09-08' : '2026-10-06';
       const timestamp = dateKey + 'T00:00:00Z';
       periodDays.push({ dateKey, year: 2026, month, createdAt: timestamp, updatedAt: timestamp });
     }
   }
+
+  it('hides an old forecast when the history has only two distinct periods', async () => {
+    seedHistory();
+    periodDays.shift();
+    cyclePredictions.set({ id: 'default', updatedAt: '2026-11-01T00:00:00.000Z',
+      nextPeriod: { likely: '2026-11-03', window: null, confidence: 0.5, notes: [] },
+      ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    await vi.waitFor(() => expect(component.timeline.ready()).toBe(true));
+    expect(component.nextPeriodRange()).toBeNull();
+    expect(component.timeline.ovulation()).toBeNull();
+    expect(component.timeline.missingPeriods()).toBe(1);
+  });
 
   it('uses the saved period length for the predicted period range', async () => {
     seedHistory();
     cyclePredictions.set({
       id: 'default',
       updatedAt: '2026-10-18T00:00:00.000Z',
+      periodStarts: forecastStarts,
       nextPeriod: {
         likely: '2026-11-03',
         window: { start: '2026-10-29', end: '2026-11-08' },
@@ -197,7 +213,7 @@ describe('Calendar', () => {
       DayDetailsOvulationDay: 'Ovulation Day',
       Rhythm: { OvulationForecast: 'Estimated ovulation window · {{dates}}' },
     });
-    cyclePredictions.set({ id: 'default', updatedAt: '2026-11-01T00:00:00.000Z',
+    cyclePredictions.set({ id: 'default', periodStarts: forecastStarts, updatedAt: '2026-11-01T00:00:00.000Z',
       nextPeriod: { likely: null, window: null, confidence: 0, notes: [] },
       ovulation: { likely: '2026-11-03', window: { start: '2026-11-02', end: '2026-11-04' }, confidence: 0.5, notes: [] } });
     const fixture = TestBed.createComponent(Calendar);
@@ -210,6 +226,11 @@ describe('Calendar', () => {
     expect(root.querySelectorAll('.day-cell.ovulation')).toHaveLength(3);
     expect(root.querySelector('.calendar-details .detail-pill.ovulation')?.textContent).toContain('Ovulation Day');
     expect(root.querySelector('.ovulation-forecast')?.textContent).toMatch(/Estimated ovulation window · November 2.*4, 2026/);
+    const outdated = cyclePredictions();
+    cyclePredictions.set(outdated && { ...outdated, periodStarts: ['2026-08-12', ...forecastStarts.slice(1)] });
+    fixture.detectChanges();
+    expect(root.querySelector('.ovulation-forecast')).toBeNull();
+    expect(fixture.componentInstance.timeline.forecastPending()).toBe(true);
     cyclePredictions.set(undefined);
     fixture.detectChanges();
     expect(root.querySelector('.ovulation-forecast')).toBeNull();
@@ -229,6 +250,37 @@ describe('Calendar', () => {
     expect(component.calendarDays()).toHaveLength(35);
     component.selection.select('2026-08-01');
     expect(component.calendarDays()).toHaveLength(42);
+  });
+
+  it('refreshes after a remote edit that arrives while a local period write is in progress', async () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2020-06-05');
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    recordLocalUpsert.mockImplementationOnce(async (_kind, record) => { await gate; periodDays.push(record); return record; });
+    const writing = component.timeline.toggle();
+    await vi.waitFor(() => expect(recordLocalUpsert).toHaveBeenCalledOnce());
+    await component.timeline.refreshAfterSync();
+    release();
+    await writing;
+    await vi.waitFor(() => expect(calculatePredictions).toHaveBeenCalledTimes(2));
+    expect(component.timeline.error()).toBeNull();
+  });
+
+  it('keeps the write error visible when a deferred sync refresh follows a failed local write', async () => {
+    const component = TestBed.createComponent(Calendar).componentInstance;
+    component.selection.select('2020-06-05');
+    let reject!: (error: Error) => void;
+    const gate = new Promise<PeriodDayRecord>((_resolve, fail) => { reject = fail; });
+    recordLocalUpsert.mockReturnValueOnce(gate);
+    const writing = component.timeline.toggle();
+    await vi.waitFor(() => expect(recordLocalUpsert).toHaveBeenCalledOnce());
+    await component.timeline.refreshAfterSync();
+    reject(new Error('storage'));
+    await writing;
+    await vi.waitFor(() => expect(calculatePredictions).toHaveBeenCalledOnce());
+    expect(component.timeline.error()).toBe('write');
+    expect(component.timeline.failedDay()).toBe('2020-06-05');
   });
 
   it('does not repeat a committed toggle when only the forecast failed', async () => {

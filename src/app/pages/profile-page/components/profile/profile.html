@@ -33,6 +33,9 @@
 
   <section aria-labelledby="cycle-settings-title">
     <h2 id="cycle-settings-title">{{ 'Rhythm.MyCycle' | translate }}</h2>
+    @if (timeline.ready() && timeline.missingPeriods()) {
+      <a class="account-link secondary" routerLink="/profile/history">{{ 'PeriodHistory.Add' | translate }}</a>
+    }
     <form [formGroup]="form" (ngSubmit)="save()">
       @for (field of fields; track field.name) {
         @let control = form.controls[field.name];

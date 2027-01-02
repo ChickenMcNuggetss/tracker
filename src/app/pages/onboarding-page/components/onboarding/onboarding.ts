@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { CycleSettingsService, type CycleSettingsValue } from '../../../../core/services/cycle-settings.service';
 
-const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
+function positiveSafeInteger(control: AbstractControl): ValidationErrors | null {
+  const value = Number(control.value);
+  return Number.isSafeInteger(value) && value > 0 ? null : { positiveSafeInteger: true };
+}
+
+function periodWithinCycle(control: AbstractControl): ValidationErrors | null {
+  const cycle = control.get('cycleLength');
+  const period = control.get('periodLength');
+  if (!cycle || !period || cycle.invalid || period.invalid) return null;
+  return Number(period.value) > Number(cycle.value) ? { periodExceedsCycle: true } : null;
+}
 
 @Component({
   selector: 'app-onboarding',
@@ -14,37 +25,47 @@ const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
   styleUrl: './onboarding.scss',
 })
 export class OnboardingComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly cycleSettings = inject(CycleSettingsService);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly router = inject(Router);
-
-  readonly isSaving = signal(false);
+  private readonly translate = inject(TranslateService);
+  private readonly initial = this.cycleSettings.resolvedSettings();
+  readonly back = output<void>();
+  readonly continued = output<CycleSettingsValue>();
   readonly form = this.formBuilder.group({
-    cycleLength: this.formBuilder.nonNullable.control('', {
-      validators: [Validators.required, Validators.pattern(POSITIVE_INTEGER_PATTERN)],
+    cycleLength: this.formBuilder.nonNullable.control(String(this.initial.cycleLength), {
+      validators: [positiveSafeInteger],
     }),
-    periodLength: this.formBuilder.nonNullable.control('', {
-      validators: [Validators.required, Validators.pattern(POSITIVE_INTEGER_PATTERN)],
+    periodLength: this.formBuilder.nonNullable.control(String(this.initial.periodLength), {
+      validators: [positiveSafeInteger],
     }),
-  });
+  }, { validators: periodWithinCycle });
+  readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
-  async save(): Promise<void> {
-    if (this.form.invalid || this.isSaving()) {
+  dayLabel(value: string | undefined): string {
+    const category = new Intl.PluralRules(this.translate.currentLang() || 'en').select(Number(value) || 0);
+    return `ForecastDay.${category}`;
+  }
+
+  adjust(field: 'cycleLength' | 'periodLength', delta: number): void {
+    const control = this.form.controls[field];
+    const current = Number(control.value);
+    control.setValue(String(Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, (Number.isSafeInteger(current) && current > 0 ? current : 1) + delta))));
+    control.markAsTouched();
+  }
+
+  focusNext(event: Event, isCycle: boolean): void {
+    if (!isCycle) return;
+    event.preventDefault();
+    this.document.getElementById('periodLength')?.focus();
+  }
+
+  continue(): void {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-
     const values = this.form.getRawValue();
-    this.isSaving.set(true);
-
-    try {
-      await this.cycleSettings.saveCycleSettings({
-        cycleLength: Number(values.cycleLength),
-        periodLength: Number(values.periodLength),
-      });
-      await this.router.navigateByUrl('/home');
-    } finally {
-      this.isSaving.set(false);
-    }
+    this.continued.emit({ cycleLength: Number(values.cycleLength), periodLength: Number(values.periodLength) });
   }
 }

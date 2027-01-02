@@ -100,6 +100,7 @@ export class ServerPullRepository {
         else await table.put(record);
         if (item.kind === 'periodDay') periodChanged = true;
       }
+      if (periodChanged) await db.cyclePredictions.delete('default');
       await db.serverSyncState.put({ ...state, epoch: page.epoch, cursor: page.nextCursor, targetRevision: page.throughRevision,
         bootstrapState: state.bootstrapState === 'downloading' && state.bootstrapOrigin === 'empty-device' && !page.hasMore ? 'completed' : state.bootstrapState });
       return periodChanged;

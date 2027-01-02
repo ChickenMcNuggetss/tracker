@@ -10,6 +10,7 @@ import {
 } from '@ngx-translate/core';
 import { ProfileSettings } from '../../../../core/services/profile-settings';
 import { CycleSettingsService } from '../../../../core/services/cycle-settings.service';
+import { CycleTimeline } from '../../../../core/services/cycle-timeline.service';
 import { ProfileComponent } from './profile';
 import { AccountConfirmationChangedError, AccountService } from '../../../../core/account/account.service';
 
@@ -42,16 +43,19 @@ describe('ProfileComponent', () => {
   const resolvedSettings = signal({ cycleLength: 30, periodLength: 6 });
   const accountSession = signal<{ user: { id: string; email: string } } | null>(null);
   const deleteAccount = vi.fn();
+  const missingPeriods = signal(2);
 
   beforeEach(async () => {
     saveProfileSettings.mockClear();
     saveCycleSettings.mockClear();
     accountSession.set(null);
+    missingPeriods.set(2);
     deleteAccount.mockReset();
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
         provideRouter([]),
+        { provide: CycleTimeline, useValue: { ready: signal(true), missingPeriods } },
         { provide: AccountService, useValue: { session: accountSession, deleteAccount } },
         provideTranslateService({
           loader: provideTranslateLoader(() => new TestTranslateLoader()),
@@ -77,6 +81,15 @@ describe('ProfileComponent', () => {
     expect(element.textContent).toContain('Theme settings');
     expect(element.textContent).toContain('Cycle length');
     expect(element.textContent).toContain('Period length');
+  });
+
+  it('offers history entry only while fewer than three periods are recorded', () => {
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/profile/history"]')).not.toBeNull();
+    missingPeriods.set(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a[href="/profile/history"]')).toBeNull();
   });
 
   it('allows more than 99 days and persists only on submit', async () => {

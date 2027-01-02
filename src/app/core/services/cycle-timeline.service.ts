@@ -5,12 +5,13 @@ import { liveQuery } from 'dexie';
 import { from } from 'rxjs';
 import { db } from '../db/tracker-db';
 import { SyncStorageService } from '../sync/sync-storage.service';
-import { CyclePrediction } from './cycle-prediction';
+import { CyclePrediction, matchesPeriodStarts } from './cycle-prediction';
 import { CycleSettingsService } from './cycle-settings.service';
 import { DaySelection } from './day-selection.service';
 import { fromDateKey } from '../../shared/utils/fromDateKey';
 import { predictedPeriodRange } from '../../shared/utils/predicted-period-range';
 import { derivePeriodStarts } from '../../pages/calendar-page/utils/derive-period-starts';
+import { hasForecastHistory, missingPeriodStarts } from './forecast-availability';
 
 export interface CyclePosition {
   start: string;
@@ -51,14 +52,20 @@ export class CycleTimeline {
   );
   readonly marked = computed(() => this.days().has(this.selection.key()));
   readonly saving = signal(false);
+  private predictionRefreshPending = false;
   private readonly failedWrite = signal<{ dateKey: string; mark: boolean } | null>(null);
   readonly failedDay = computed(() => this.failedWrite()?.dateKey ?? null);
   readonly error = signal<'write' | 'prediction' | null>(null);
-  private readonly hasForecast = computed(() => this.starts().length >= 2 && this.error() !== 'prediction');
-  readonly nextPeriod = computed(() => !this.hasForecast() ? null :
-    predictedPeriodRange(this.prediction.cyclePredictions()?.nextPeriod, this.settings().periodLength));
-  readonly ovulation = computed(() => !this.hasForecast() ? null :
-    this.prediction.cyclePredictions()?.ovulation.window ?? null);
+  readonly missingPeriods = computed(() => missingPeriodStarts(this.starts().length));
+  private readonly forecast = computed(() => {
+    const cached = this.prediction.cyclePredictions();
+    const starts = this.starts();
+    return hasForecastHistory(starts.length) && matchesPeriodStarts(cached?.periodStarts, starts) ? cached : undefined;
+  });
+  readonly forecastPending = computed(() => hasForecastHistory(this.starts().length) && !this.forecast());
+  readonly nextPeriod = computed(() =>
+    predictedPeriodRange(this.forecast()?.nextPeriod, this.settings().periodLength));
+  readonly ovulation = computed(() => this.forecast()?.ovulation.window ?? null);
 
   async toggle(): Promise<void> {
     await this.writePeriodDay(this.selection.key());
@@ -94,6 +101,7 @@ export class CycleTimeline {
       this.error.set('write');
     } finally {
       this.saving.set(false);
+      this.runPendingPredictionRefresh();
     }
   }
 
@@ -104,17 +112,32 @@ export class CycleTimeline {
       await this.refreshPrediction();
     } finally {
       this.saving.set(false);
+      this.runPendingPredictionRefresh();
     }
+  }
+
+  async refreshAfterSync(): Promise<void> {
+    if (this.saving()) {
+      this.predictionRefreshPending = true;
+      return;
+    }
+    await this.retryPrediction();
+  }
+
+  private runPendingPredictionRefresh(): void {
+    if (!this.predictionRefreshPending) return;
+    this.predictionRefreshPending = false;
+    void this.retryPrediction();
   }
 
   private async refreshPrediction(): Promise<void> {
     try {
       const periodStarts = derivePeriodStarts(await readDays());
       const success = await this.prediction.calculatePredictions({ periodStarts });
-      this.error.set(success === false ? 'prediction' : null);
+      if (!this.failedWrite()) this.error.set(success === false ? 'prediction' : null);
     } catch {
       // The period change has already been committed. Never repeat the toggle here.
-      this.error.set('prediction');
+      if (!this.failedWrite()) this.error.set('prediction');
     }
   }
 }

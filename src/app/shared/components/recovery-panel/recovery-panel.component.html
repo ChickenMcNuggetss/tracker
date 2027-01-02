@@ -1,5 +1,5 @@
 <section class="recovery" aria-labelledby="recovery-title">
-  <h2 id="recovery-title">{{ 'Recovery.Title' | translate }}</h2>
+  <h2 id="recovery-title" tabindex="-1">{{ 'Recovery.Title' | translate }}</h2>
   <p>{{ 'Recovery.Description' | translate }}</p>
   <button type="button" [disabled]="busy()" (click)="exportBackup()">{{ 'Recovery.Export' | translate }}</button>
   <span id="recovery-file-label">{{ 'Recovery.Choose' | translate }}</span>
@@ -33,4 +33,5 @@
   }
   <p #statusMessage role="status" aria-live="polite" tabindex="-1">{{ message() | translate }}</p>
   @if (error()) { <p role="alert">{{ error() | translate }}</p> }
+  @if (predictionPending()) { <button type="button" [disabled]="busy()" (click)="retryPrediction()">{{ 'PeriodHistory.RetryPrediction' | translate }}</button> }
 </section>

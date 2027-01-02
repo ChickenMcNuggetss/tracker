@@ -1,20 +1,38 @@
 @use '../../../theme/mixins';
 
-.onboarding-content {
-  display: grid;
-  gap: 1rem;
-  width: min(100%, 34rem);
-  margin: 2rem auto;
-}
-
-.account-link {
-  @include mixins.panel-button;
-  display: inline-flex;
+.onboarding-content { margin: auto; }
+.welcome, .recovery-wrapper { width: min(100%, 28.75rem); margin-inline: auto; }
+.welcome {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-self: start;
-  text-decoration: none;
+  justify-content: center;
+  min-height: calc(100svh - 2.5rem);
+  padding-block: 3rem 1rem;
+  text-align: center;
 }
+.welcome-dial {
+  width: min(74vw, 34svh, 350px);
+  position: relative;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--color-accent-selected) 12%, transparent), transparent 72%);
+}
+.welcome-dial app-cycle-dial { opacity: .8; }
+.mark-filter { position: absolute; width: 0; height: 0; }
+.welcome-dial img { filter: url(#onboarding-mark-filter); position: absolute; inset: 34%; width: 32%; height: 32%; object-fit: contain; }
+:host-context([data-theme='light']) .welcome-dial img { filter: url(#onboarding-mark-filter) brightness(.62) saturate(1.55); }
+h1, p { margin: 0; }
+h1 { margin-top: clamp(.375rem, 1.4svh, 1.125rem); font: 500 clamp(1.625rem, 7.7vw, 2.3125rem)/1.26 var(--font-family-display); letter-spacing: -.043em; }
+p { color: var(--color-text-secondary); }
+.welcome p { margin-top: .875rem; line-height: 1.55; text-wrap: balance; }
+.start { @include mixins.primary-button; width: 100%; margin-top: clamp(1.625rem, 5svh, 3rem); }
+.other-ways { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.5rem; margin-top: .625rem; }
+a, .link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-accent-strong); font: inherit; }
+a { text-decoration: none; }
+.link { border: 0; background: none; cursor: pointer; }
+a:hover, .link:hover { text-decoration: underline; text-underline-offset: .2em; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--color-accent-strong); outline-offset: 3px; }
+.recovery-wrapper { display: grid; gap: 1rem; padding-top: 3rem; }
 
-@include mixins.below-md {
-  .onboarding-content { margin: 1rem auto; }
-}
+.error, .retry { display: block; width: min(100%, 28.75rem); margin: 1rem auto; }
+.error { color: var(--color-period-text); }
+.retry { @include mixins.primary-button; }

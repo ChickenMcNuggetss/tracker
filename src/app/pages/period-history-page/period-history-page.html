@@ -1,0 +1,9 @@
+<div class="history-page">
+  @if (snapshot() !== null) {
+    <app-period-range-picker mode="profile" [saved]="saved()" [busy]="busy() || committed()" (back)="cancel()" (confirmed)="complete($event)" />
+    @if (error(); as problem) {
+      <p class="error" role="alert">{{ ('PeriodHistory.SaveErrors.' + problem) | translate }}</p>
+      @if (problem === 'prediction') { <button type="button" class="retry" [disabled]="busy()" (click)="complete([])">{{ 'PeriodHistory.RetryPrediction' | translate }}</button> }
+    }
+  } @else { <p role="status">{{ 'CalendarLoading' | translate }}</p> }
+</div>

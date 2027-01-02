@@ -1,3 +1,6 @@
+import { expandPeriodRange, rangesFromDays, validatePeriodRange, type PeriodRange } from '../../shared/components/period-range-picker/period-ranges';
+import { localKey } from '../services/day-selection.service';
+import { fromDateKey } from '../../shared/utils/fromDateKey';
 import { computed, inject, Service } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { liveQuery, type EntityTable } from 'dexie';
@@ -101,12 +104,15 @@ export class SyncStorageService {
 
   async ensureInitialized(): Promise<void> {
     try {
-      const metadata = await this.ensureMetadata();
-      await this.backfillExistingData(metadata);
+      await this.initialize();
     } catch (error) {
       this.storageStatus.reportWriteFailure();
       throw error;
     }
+  }
+
+  private async initialize(): Promise<void> {
+    await this.backfillExistingData(await this.ensureMetadata());
   }
 
   private canUseSyncTables(): boolean {
@@ -233,6 +239,80 @@ export class SyncStorageService {
     return change;
   }
 
+  /** Atomically commit initial settings and the selected period days. */
+  async saveInitialHistory(settings: { cycleLength: number; periodLength: number }, ranges: readonly PeriodRange[]): Promise<void> {
+    if (!Number.isSafeInteger(settings.cycleLength) || !Number.isSafeInteger(settings.periodLength) ||
+        settings.periodLength < 1 || settings.periodLength > settings.cycleLength) throw new Error('INVALID_SETTINGS');
+    const drafts = ranges.map(range => ({ ...range }));
+    await this.enqueueLocalWrite(async () => {
+      try {
+        await db.transaction('rw', db.tables, async () => {
+          await this.initialize();
+          if (await db.cycleSettings.get('default')) throw new Error('HISTORY_CHANGED');
+          const existing = rangesFromDays((await db.periodDays.toArray()).map(day => day.dateKey));
+          const checked = [...existing];
+          const today = localKey(new Date());
+          for (const range of drafts) {
+            if (validatePeriodRange(range, checked, today)) throw new Error('HISTORY_CHANGED');
+            checked.push(range);
+          }
+          if (drafts.length) await db.cyclePredictions.delete('default');
+          const now = new Date().toISOString();
+          const record: CycleSettingsRecord = { id: 'default', ...settings, updatedAt: now };
+          await this.mutations.writeInTransaction('cycleSettings', 'default', 'upsert', record,
+            () => this.recordLocalUpsertTransaction('cycleSettings', record));
+          for (const range of drafts) {
+            for (const dateKey of expandPeriodRange(range)) {
+              const date = fromDateKey(dateKey);
+              const day: PeriodDayRecord = { dateKey, year: date.getFullYear(), month: date.getMonth(), createdAt: now, updatedAt: now };
+              await this.mutations.writeInTransaction('periodDay', dateKey, 'upsert', day,
+                () => this.recordLocalUpsertTransaction('periodDay', day));
+            }
+          }
+        });
+        this.storageStatus.clearWriteFailure('initialHistory');
+      } catch (error) {
+        if (!(error instanceof Error && error.message === 'HISTORY_CHANGED')) this.storageStatus.reportWriteFailure('initialHistory');
+        throw error;
+      }
+    });
+  }
+
+  /** Add draft periods only if the history shown to the user is still current. */
+  async addPeriodHistory(ranges: readonly PeriodRange[], expectedDays: readonly string[]): Promise<void> {
+    const drafts = ranges.map(range => ({ ...range }));
+    const expected = [...expectedDays].sort();
+    await this.enqueueLocalWrite(async () => {
+      try {
+        await db.transaction('rw', db.tables, async () => {
+          await this.initialize();
+          const actual = (await db.periodDays.toArray()).map(day => day.dateKey).sort();
+          if (actual.length !== expected.length || actual.some((day, index) => day !== expected[index])) throw new Error('HISTORY_CHANGED');
+          const checked = rangesFromDays(actual);
+          const today = localKey(new Date());
+          for (const range of drafts) {
+            if (validatePeriodRange(range, checked, today)) throw new Error('HISTORY_CHANGED');
+            checked.push(range);
+          }
+          if (drafts.length) await db.cyclePredictions.delete('default');
+          const now = new Date().toISOString();
+          for (const range of drafts) {
+            for (const dateKey of expandPeriodRange(range)) {
+              const date = fromDateKey(dateKey);
+              const day: PeriodDayRecord = { dateKey, year: date.getFullYear(), month: date.getMonth(), createdAt: now, updatedAt: now };
+              await this.mutations.writeInTransaction('periodDay', dateKey, 'upsert', day,
+                () => this.recordLocalUpsertTransaction('periodDay', day));
+            }
+          }
+        });
+        this.storageStatus.clearWriteFailure('periodHistory');
+      } catch (error) {
+        if (!(error instanceof Error && error.message === 'HISTORY_CHANGED')) this.storageStatus.reportWriteFailure('periodHistory');
+        throw error;
+      }
+    });
+  }
+
   async recordLocalUpsert<K extends SyncEntityKind>(
     kind: K,
     payload: SyncEntityMap[K],
@@ -244,10 +324,13 @@ export class SyncStorageService {
     kind: K,
     payload: SyncEntityMap[K],
   ): Promise<SyncChange<K>> {
+    await this.ensureInitialized();
     if (this.isCalendarKind(kind)) {
-      await this.ensureInitialized();
       return this.mutations.write(kind as 'periodDay' | 'cycleSettings' | 'logEntry', getEntityId(kind, payload), 'upsert', payload,
-        () => this.recordLocalUpsertTransaction(kind, payload));
+        async () => {
+          if (kind === 'periodDay') await db.cyclePredictions.delete('default');
+          return this.recordLocalUpsertTransaction(kind, payload);
+        });
     }
     return this.recordLocalUpsertTransaction(kind, payload);
   }
@@ -258,7 +341,6 @@ export class SyncStorageService {
     const entityId = getEntityId(kind, payload);
     const entityKey = this.entityKey(kind, entityId);
     const now = new Date().toISOString();
-    await this.ensureInitialized();
     const metadata = await this.ensureMetadata();
     const entitiesTable = this.syncEntitiesTable();
     const previous = entitiesTable ? await entitiesTable.get(entityKey) : undefined;
@@ -302,10 +384,13 @@ export class SyncStorageService {
     kind: K,
     entityId: string,
   ): Promise<SyncChange<K>> {
+    await this.ensureInitialized();
     if (this.isCalendarKind(kind)) {
-      await this.ensureInitialized();
       return this.mutations.write(kind as 'periodDay' | 'cycleSettings' | 'logEntry', entityId, 'delete', null,
-        () => this.recordLocalDeleteTransaction(kind, entityId));
+        async () => {
+          if (kind === 'periodDay') await db.cyclePredictions.delete('default');
+          return this.recordLocalDeleteTransaction(kind, entityId);
+        });
     }
     return this.recordLocalDeleteTransaction(kind, entityId);
   }
@@ -313,7 +398,6 @@ export class SyncStorageService {
   private async recordLocalDeleteTransaction<K extends SyncEntityKind>(kind: K, entityId: string): Promise<SyncChange<K>> {
     const entityKey = this.entityKey(kind, entityId);
     const now = new Date().toISOString();
-    await this.ensureInitialized();
     const metadata = await this.ensureMetadata();
     const entitiesTable = this.syncEntitiesTable();
     const previous = entitiesTable ? await entitiesTable.get(entityKey) : undefined;
@@ -380,8 +464,10 @@ export class SyncStorageService {
     if (!changesTable) {
       if (change.operation === 'delete') {
         await this.deleteAppEntity(change.kind, change.entityId);
+        if (change.kind === 'periodDay') await db.cyclePredictions.delete('default');
       } else if (change.payload) {
         await this.persistAppEntity(change.kind, change.payload);
+        if (change.kind === 'periodDay') await db.cyclePredictions.delete('default');
       }
 
       return { applied: true, conflict: null };
@@ -414,6 +500,7 @@ export class SyncStorageService {
 
       if (change.operation === 'delete') {
         await this.deleteAppEntity(change.kind, change.entityId);
+        if (change.kind === 'periodDay') await db.cyclePredictions.delete('default');
         await this.persistTombstone({
           tombstoneId: this.tombstoneId(change.kind, change.entityId),
           kind: change.kind,
@@ -436,6 +523,7 @@ export class SyncStorageService {
         );
       } else if (change.payload) {
         await this.persistAppEntity(change.kind, change.payload);
+        if (change.kind === 'periodDay') await db.cyclePredictions.delete('default');
         await this.persistEntity(
           this.entityKey(change.kind, change.entityId),
           change.kind,

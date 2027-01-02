@@ -8,7 +8,15 @@ export class LocalMutationRepository {
   private readonly status = inject(StorageStatusService);
   async write<T>(kind: ServerEntityKind, entityId: string, operation: 'upsert' | 'delete', payload: unknown | null, writePeerAndApp: () => Promise<T>): Promise<T> {
     try {
-      return await db.transaction('rw', db.tables, async () => {
+      return await db.transaction('rw', db.tables, () => this.writeInTransaction(kind, entityId, operation, payload, writePeerAndApp));
+    } catch (error) {
+      this.status.reportWriteFailure();
+      throw error;
+    }
+  }
+
+  /** Caller must hold a read-write transaction covering all database tables. */
+  async writeInTransaction<T>(kind: ServerEntityKind, entityId: string, operation: 'upsert' | 'delete', payload: unknown | null, writePeerAndApp: () => Promise<T>): Promise<T> {
       let binding = await db.accountBinding.get('binding');
       if (!binding) {
         binding = this.newBinding();
@@ -56,11 +64,6 @@ export class LocalMutationRepository {
       });
       await db.accountBinding.put({ ...binding, localSequence });
       return result;
-      });
-    } catch (error) {
-      this.status.reportWriteFailure();
-      throw error;
-    }
   }
 
   /** Receipts establish a revision and deletion state, but do not establish server payload. */

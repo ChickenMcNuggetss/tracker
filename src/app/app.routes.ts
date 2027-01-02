@@ -27,6 +27,11 @@ export const routes: Routes = [
     canActivate: [requireCycleSettingsGuard],
   },
   {
+    path: 'profile/history',
+    loadComponent: () => import('./pages/period-history-page/period-history-page').then((c) => c.PeriodHistoryPage),
+    canActivate: [requireCycleSettingsGuard],
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./pages/profile-page/profile-page').then((c) => c.ProfilePage),
     canActivate: [requireCycleSettingsGuard],

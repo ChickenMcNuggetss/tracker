@@ -1,0 +1,72 @@
+<main class="picker" aria-labelledby="period-history-title">
+  <h1 id="period-history-title" class="visually-hidden" tabindex="-1">{{ 'PeriodHistory.Title' | translate }}</h1>
+  <button type="button" class="back" [disabled]="busy()" (click)="back.emit()">← {{ (mode() === 'profile' ? 'PeriodHistory.Cancel' : 'Onboarding.Back') | translate }}</button>
+  <p class="hint">{{ 'PeriodHistory.Hint' | translate }}</p>
+  <section class="month" aria-labelledby="period-history-month">
+    <div class="month-nav">
+      <button type="button" [disabled]="!canGoBack() || busy()" [attr.aria-label]="'PeriodHistory.PreviousMonth' | translate" (click)="moveMonth(-1)">‹</button>
+      <h2 id="period-history-month" class="month-label" tabindex="-1" aria-live="polite">{{ monthLabel() }}</h2>
+      <button type="button" [disabled]="!canGoForward() || busy()" [attr.aria-label]="'PeriodHistory.NextMonth' | translate" (click)="moveMonth(1)">›</button>
+    </div>
+    <div class="calendar">
+      @for (weekday of weekdays(); track $index) { <span class="weekday" aria-hidden="true">{{ weekday }}</span> }
+      @for (day of cells(); track $index) {
+        @if (day) {
+          <button type="button" class="day" [class.selected]="isSelected(day) || isSaved(day)" [class.edge]="isEdge(day)"
+            [disabled]="day > today() || busy()" [attr.aria-pressed]="isSelected(day) || isSaved(day)"
+            [attr.aria-current]="day === today() ? 'date' : null" [attr.data-date]="day"
+            [attr.aria-label]="dateLabel(day) + (isSaved(day) ? ', ' + ('PeriodHistory.Saved' | translate) : '')"
+            (click)="choose(day)">{{ +day.slice(-2) }}</button>
+        } @else { <span aria-hidden="true"></span> }
+      }
+    </div>
+  </section>
+  <section class="selection" aria-labelledby="period-history-selection">
+    <div class="selection-heading">
+      <h2 id="period-history-selection">{{ 'PeriodHistory.Selected' | translate }}</h2>
+      <p class="count" aria-live="polite">{{ 'PeriodHistory.Count' | translate: { count: count(), max: 3 } }}</p>
+    </div>
+    <ul class="ranges">
+      @for (item of displayedRanges(); track item.range.start) {
+        <li>
+          @if (item.saved) {
+            <span class="range saved" [title]="rangeLabel(item.range) + ' · ' + ('PeriodHistory.Saved' | translate)">
+              <span class="visually-hidden">{{ rangeLabel(item.range) }} · {{ 'PeriodHistory.Saved' | translate }}</span>
+              <span aria-hidden="true">{{ shortRangeLabel(item.range) }} ✓</span>
+            </span>
+          } @else {
+            <button type="button" class="range" [disabled]="busy()" [attr.aria-label]="('PeriodHistory.Remove' | translate) + ': ' + rangeLabel(item.range)" (click)="remove(item.range)">
+              <span>{{ shortRangeLabel(item.range) }}</span><span aria-hidden="true">×</span>
+            </button>
+          }
+        </li>
+      }
+      @for (slot of emptySlots(); track $index) {
+        <li class="range empty-slot" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>
+          </svg>
+        </li>
+      }
+    </ul>
+    <p class="help" role="status">
+      @if (first(); as start) {
+        {{ 'PeriodHistory.ChooseEnd' | translate:{ date: dateLabel(start) } }}
+      } @else if (count() || mode() === 'profile') {
+        {{ ('PeriodHistory.Missing.' + missing()) | translate }}
+      } @else {
+        {{ 'PeriodHistory.Optional' | translate }}
+      }
+    </p>
+    @if (error(); as problem) { <p class="error" role="alert">{{ ('PeriodHistory.Errors.' + problem) | translate }}</p> }
+    @if (first()) {
+      <button type="button" class="reset" [disabled]="busy()" (click)="resetStart()">{{ 'PeriodHistory.ResetStart' | translate }}</button>
+    }
+    <button class="confirm" type="button" [disabled]="!!first() || busy() || !ranges().length" (click)="confirm()">
+      {{ (mode() === 'profile' ? 'PeriodHistory.Save' : 'PeriodHistory.Continue') | translate }}
+    </button>
+    @if (mode() === 'onboarding' && count() === 0 && !first()) {
+      <button class="skip" type="button" [disabled]="busy()" (click)="confirm()">{{ 'PeriodHistory.Skip' | translate }}</button>
+    }
+  </section>
+</main>

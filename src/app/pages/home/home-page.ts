@@ -36,7 +36,7 @@ export class HomePage {
   });
   readonly forecast = computed(() => {
     const next = this.timeline.nextPeriod()?.start;
-    if (!next || this.timeline.starts().length < 2) return '';
+    if (!next) return '';
     return new Intl.DateTimeFormat(this.language() || 'en', {
       day: 'numeric', month: 'long',
     }).format(fromDateKey(next));

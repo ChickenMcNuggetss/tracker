@@ -1,21 +1,33 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { db } from './tracker-db';
 
 @Injectable({ providedIn: 'root' })
 export class StorageStatusService {
-  readonly issue = signal<'blocked' | 'versionchange' | 'write' | null>(null);
+  private readonly connectionIssue = signal<'blocked' | 'versionchange' | null>(null);
+  private readonly failedWrites = signal<ReadonlySet<string>>(new Set());
+  readonly issue = computed(() => this.connectionIssue() ?? (this.failedWrites().size ? 'write' : null));
 
   constructor() {
-    db.on('blocked', () => this.issue.set('blocked'));
+    db.on('blocked', () => this.connectionIssue.set('blocked'));
     db.on('ready', () => {
-      this.issue.update((issue) => issue === 'blocked' ? null : issue);
+      this.connectionIssue.update((issue) => issue === 'blocked' ? null : issue);
     }, true);
     db.on('versionchange', () => {
       db.close();
-      this.issue.set('versionchange');
+      this.connectionIssue.set('versionchange');
       return false;
     });
   }
 
-  reportWriteFailure(): void { this.issue.set('write'); }
+  reportWriteFailure(operation = 'other'): void {
+    this.failedWrites.update(failures => new Set(failures).add(operation));
+  }
+
+  clearWriteFailure(operation: string): void {
+    this.failedWrites.update(failures => {
+      const remaining = new Set(failures);
+      remaining.delete(operation);
+      return remaining;
+    });
+  }
 }

@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BackupService, type RecoveryPreview } from '../../../core/db/backup.service';
 import { StorageStatusService } from '../../../core/db/storage-status.service';
+import { db } from '../../../core/db/tracker-db';
+import { CyclePrediction } from '../../../core/services/cycle-prediction';
+import { derivePeriodStarts } from '../../../pages/calendar-page/utils/derive-period-starts';
 
 @Component({
   selector: 'app-recovery-panel',
@@ -13,11 +16,14 @@ import { StorageStatusService } from '../../../core/db/storage-status.service';
 export class RecoveryPanelComponent {
   private readonly backups = inject(BackupService);
   private readonly storageStatus = inject(StorageStatusService);
+  private readonly prediction = inject(CyclePrediction);
   private selectedBackup: unknown = null;
   private selectionVersion = 0;
   private readonly statusMessage = viewChild<ElementRef<HTMLElement>>('statusMessage');
+  readonly recovered = output<void>();
   readonly preview = signal<RecoveryPreview | null>(null);
   readonly busy = signal(false);
+  readonly predictionPending = signal(false);
   readonly message = signal('');
   readonly error = signal('');
   readonly fileName = signal('');
@@ -77,6 +83,8 @@ export class RecoveryPanelComponent {
       this.preview.set(null); this.selectedBackup = null;
       this.fileName.set('');
       this.message.set('Recovery.Completed');
+      this.predictionPending.set(true);
+      await this.refreshPrediction();
       this.statusMessage()?.nativeElement.focus();
     } catch (error) {
       if (error instanceof Error && error.message === 'RECOVERY_CONFLICT') {
@@ -86,5 +94,24 @@ export class RecoveryPanelComponent {
         this.error.set('Recovery.ApplyError');
       }
     } finally { this.busy.set(false); }
+  }
+
+  async retryPrediction(): Promise<void> {
+    if (this.busy() || !this.predictionPending()) return;
+    this.busy.set(true);
+    try { await this.refreshPrediction(); }
+    finally { this.busy.set(false); }
+  }
+
+  private async refreshPrediction(): Promise<void> {
+    try {
+      const periodStarts = derivePeriodStarts(await db.periodDays.toArray());
+      if (!await this.prediction.calculatePredictions({ periodStarts })) throw new Error('PREDICTION_FAILED');
+      this.predictionPending.set(false);
+      this.error.set('');
+      this.recovered.emit();
+    } catch {
+      this.error.set('Recovery.ForecastError');
+    }
   }
 }

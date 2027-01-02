@@ -1,0 +1,5 @@
+@use '../../../theme/mixins';
+.history-page { margin: auto; }
+.error, .retry { display: block; width: min(100%, 28.75rem); margin-inline: auto; }
+.error { color: var(--color-period-text); margin-block: 1rem; }
+.retry { @include mixins.primary-button; }

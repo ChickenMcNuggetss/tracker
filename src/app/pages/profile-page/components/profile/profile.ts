@@ -11,6 +11,7 @@ import { AccountConfirmationChangedError, AccountService } from '../../../../cor
 
 import { CycleDial } from '../../../../shared/components/cycle-dial/cycle-dial';
 import { FontPreference } from '../../../../core/services/font-preference.service';
+import { CycleTimeline } from '../../../../core/services/cycle-timeline.service';
 
 const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
 
@@ -23,6 +24,7 @@ const POSITIVE_INTEGER_PATTERN = /^[1-9]\d*$/;
 })
 export class ProfileComponent {
   readonly fonts = inject(FontPreference);
+  readonly timeline = inject(CycleTimeline);
   readonly fields = [
     { name: 'cycleLength', label: 'CycleLength' },
     { name: 'periodLength', label: 'PeriodLength' },

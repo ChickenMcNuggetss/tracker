@@ -10,9 +10,11 @@
     "Unmark": "Remove period mark",
     "Marked": "Period day",
     "Begin": "Log the first day of your period",
+    "ForecastMissing": "More periods needed for a forecast: {{ count }}.",
     "NotEnough": "Not enough data for a forecast",
     "Expected": "Period expected on {{date}}",
     "Past": "Past cycle",
+    "ForecastPending": "The forecast is awaiting calculation.",
     "ForecastError": "Period updated. Could not refresh the forecast.",
     "WriteError": "Could not save. Please try again.",
     "Retry": "Retry",
@@ -91,6 +93,8 @@
   "Theme": "Theme",
   "Dark": "Dark",
   "LightTheme": "Light",
+  "Onboarding": {"WelcomeDescription": "Let’s set up your cycle calendar", "Start": "Get started", "Recover": "Restore data", "Back": "Back", "SetupTitle": "Cycle and period lengths", "CycleLength": "Cycle length", "PeriodLength": "Period", "DecreaseCycle": "Decrease cycle length", "IncreaseCycle": "Increase cycle length", "DecreasePeriod": "Decrease period length", "IncreasePeriod": "Increase period length", "PeriodTooLong": "Period length cannot exceed cycle length.", "SaveError": "Could not save your settings. Please try again."},
+  "PeriodHistory": {"Title": "Recent periods","Hint": "Select the first and last day of each period. At least three recent periods are needed for a forecast.","PreviousMonth": "Previous month","NextMonth": "Next month","Saved": "saved","ResetStart": "Clear start date","Count": "{{ count }} of {{ max }}","Remove": "Remove period","Save": "Save periods","Cancel": "Cancel","Add": "Add period history","Skip": "Skip","Continue": "Save and continue","SaveErrors": {"write": "Could not save your data. Your selection is still here; please try again.","changed": "Your history or settings changed in another tab. Reload and review your data before trying again.","prediction": "Your data was saved, but the forecast could not be calculated. Try calculating again."},"RetryPrediction": "Retry forecast","Errors": {"invalid": "Check the selected dates.","future": "Future dates cannot be selected.","overlap": "Leave at least one unmarked day between periods.","limit": "You can select up to three periods."},"Selected": "Selected periods","ChooseEnd": "Start: {{ date }}. Select the last day.","Optional": "You can skip this step and add periods later in your profile.","Missing": {"0": "Your forecast will be calculated after saving.","1": "One more period is needed for a forecast. You can add it later.","2": "Two more periods are needed for a forecast. You can add them later."}},
   "OnboardingWelcome": "Welcome",
   "OnboardingTitle": "Let's set up your cycle",
   "OnboardingDescription": "Answer these two questions to personalize your dashboard",
@@ -251,6 +255,7 @@
     "write": "Changes could not be saved on this device. Check available storage and try again."
   },
   "Recovery": {
+    "ForecastError": "Your data was restored, but the forecast could not be calculated. Please try again.",
     "Title": "Backup and recovery",
     "Description": "Back up your data to a file stored on this device. The file contains private health information; keep it somewhere safe.",
     "Export": "Download backup",

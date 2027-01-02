@@ -1,50 +1,64 @@
-import { Service } from '@angular/core';
-import { BehaviorSubject, from } from 'rxjs';
-import { PredictionEngine, type HistoryInput } from 'cyclia';
-import { CyclePredictionType, db } from '../db/tracker-db';
-import { liveQuery } from 'dexie';
+import { effect, Service } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PredictionEngine, type HistoryInput } from 'cyclia';
+import { liveQuery } from 'dexie';
+import { from } from 'rxjs';
+import { derivePeriodStarts } from '../../pages/calendar-page/utils/derive-period-starts';
+import { db, type CyclePredictionType } from '../db/tracker-db';
+import { hasForecastHistory } from './forecast-availability';
+
+export function matchesPeriodStarts(cached: readonly string[] | undefined, current: readonly string[]): boolean {
+  return Array.isArray(cached) && cached.length === current.length &&
+    current.every((date, index) => cached[index] === date);
+}
 
 @Service()
 export class CyclePrediction {
-  private engine = new PredictionEngine({ strategy: 'wma' });
-  private loadingSubject = new BehaviorSubject<boolean>(false);
+  private readonly engine = new PredictionEngine({ strategy: 'wma' });
 
-  readonly cyclePredictions = toSignal(from(liveQuery(() => db.cyclePredictions.get('default'))), {
-    initialValue: undefined as CyclePredictionType | undefined,
-  });
+  readonly cyclePredictions = toSignal(from(liveQuery(() => db.cyclePredictions.get('default'))));
 
-  loading$ = this.loadingSubject.asObservable();
+  constructor() {
+    effect(() => {
+      const cached = this.cyclePredictions();
+      if (cached && !Array.isArray(cached.periodStarts)) {
+        // Older installations did not record the inputs. Rebuild from current local history.
+        void this.rebuildLegacyPrediction();
+      }
+    });
+  }
 
   async calculatePredictions(history: HistoryInput): Promise<boolean> {
-    if (history.periodStarts.length < 2) {
-      await db.cyclePredictions.delete('default');
-      return true;
-    }
-
-    this.loadingSubject.next(true);
-
     try {
-      const predictions = {
-        nextPeriod: this.engine.predictNextPeriod(history),
-        ovulation: this.engine.predictOvulation(history),
-        fertile: this.engine.predictFertileWindow(history),
-        summary: this.engine.analyze(history),
-      };
+      const periodStarts = history.periodStarts.map(item => item.date);
+      const forecast: CyclePredictionType | undefined = hasForecastHistory(periodStarts.length)
+        ? {
+            id: 'default',
+            nextPeriod: this.engine.predictNextPeriod(history),
+            ovulation: this.engine.predictOvulation(history),
+            periodStarts,
+            updatedAt: new Date().toISOString(),
+          }
+        : undefined;
 
-      const newPeriodPrediction: CyclePredictionType = {
-        nextPeriod: predictions.nextPeriod,
-        ovulation: predictions.ovulation,
-        id: 'default',
-        updatedAt: new Date().toISOString(),
-      };
-      await db.cyclePredictions.put(newPeriodPrediction);
-      return true;
+      return await db.transaction('rw', [db.periodDays, db.cyclePredictions], async () => {
+        const current = derivePeriodStarts(await db.periodDays.toArray()).map(item => item.date);
+        if (!matchesPeriodStarts(periodStarts, current)) return false;
+        if (forecast) await db.cyclePredictions.put(forecast);
+        else await db.cyclePredictions.delete('default');
+        return true;
+      });
     } catch (error) {
       console.error('Error while calculating predictions:', error);
       return false;
-    } finally {
-      this.loadingSubject.next(false);
+    }
+  }
+
+  private async rebuildLegacyPrediction(): Promise<void> {
+    try {
+      await this.calculatePredictions({ periodStarts: derivePeriodStarts(await db.periodDays.toArray()) });
+    } catch (error) {
+      console.error('Error while reading period history:', error);
     }
   }
 }

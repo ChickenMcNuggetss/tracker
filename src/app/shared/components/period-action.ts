@@ -17,17 +17,20 @@ import { DaySelection } from '../../core/services/day-selection.service';
       }
       {{ (timeline.saving() ? 'CalendarSaving' : label()) | translate }}
     </button>
-    @if (timeline.error(); as error) {
+    @if (timeline.error() === 'write') {
       <p role="alert">
-        {{ (error === 'prediction' ? 'Rhythm.ForecastError' : 'Rhythm.WriteError') | translate }}
+        {{ 'Rhythm.WriteError' | translate }}
         @if (timeline.failedDay(); as day) {
           <button type="button" [disabled]="timeline.saving()" (click)="timeline.retryWrite()">
             {{ 'Rhythm.Retry' | translate }} ({{ day }})
           </button>
         }
-        @if (error === 'prediction') {
-          <button type="button" [disabled]="timeline.saving()" (click)="timeline.retryPrediction()">{{ 'Rhythm.Retry' | translate }}</button>
-        }
+      </p>
+    }
+    @if (timeline.forecastPending()) {
+      <p role="status">
+        {{ (timeline.error() === 'prediction' ? 'Rhythm.ForecastError' : 'Rhythm.ForecastPending') | translate }}
+        <button type="button" [disabled]="timeline.saving()" (click)="timeline.retryPrediction()">{{ 'PeriodHistory.RetryPrediction' | translate }}</button>
       </p>
     }`,
   styles: `

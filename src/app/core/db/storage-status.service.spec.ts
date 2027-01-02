@@ -81,6 +81,16 @@ describe('storage status notices', () => {
     expect(status.issue()).toBe('write');
   });
 
+  it('clears only the write operation that succeeded on retry', () => {
+    const status = TestBed.inject(StorageStatusService);
+    status.reportWriteFailure('initialHistory');
+    status.reportWriteFailure('periodHistory');
+    status.clearWriteFailure('initialHistory');
+    expect(status.issue()).toBe('write');
+    status.clearWriteFailure('periodHistory');
+    expect(status.issue()).toBeNull();
+  });
+
   it('announces a storage write failure', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

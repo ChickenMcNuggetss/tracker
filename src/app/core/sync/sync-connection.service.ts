@@ -1,6 +1,7 @@
 import { Service, effect, inject, signal } from '@angular/core';
 import { type DataConnection } from 'peerjs';
 import { SyncStorageService } from './sync-storage.service';
+import { CycleTimeline } from '../services/cycle-timeline.service';
 import {
   CALENDAR_SYNC_KINDS,
   SYNC_PROTOCOL_VERSION,
@@ -69,6 +70,7 @@ export class SyncConnectionService {
   private readonly snapshotChunks = new Map<string, { chunkCount: number; chunks: Map<number, SyncSnapshot> }>();
 
   private readonly storage = inject(SyncStorageService);
+  private readonly timeline = inject(CycleTimeline);
 
   constructor() {
     effect(() => {
@@ -464,6 +466,7 @@ export class SyncConnectionService {
   ): Promise<void> {
     const sessionId = this.sessionId;
     const result = await this.storage.applyRemoteChange(change);
+    if (result.applied && change.kind === 'periodDay') await this.timeline.refreshAfterSync();
     if (!sessionId || !this.isCurrentSession(sessionId, generation)) {
       return;
     }
@@ -497,6 +500,9 @@ export class SyncConnectionService {
     }
     const sessionId = this.sessionId;
     const result = await this.storage.applySnapshot(snapshot);
+    if (result.applied && (snapshot.entities.some(item => item.kind === 'periodDay') || snapshot.tombstones.some(item => item.kind === 'periodDay'))) {
+      await this.timeline.refreshAfterSync();
+    }
     if (!sessionId || !this.isCurrentSession(sessionId, generation)) {
       return;
     }

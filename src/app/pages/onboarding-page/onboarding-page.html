@@ -1,6 +1,33 @@
 <div class="onboarding-content">
-  <app-onboarding />
-  <a class="account-link" routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
+  @if (step() === 'welcome') {
+    <main class="welcome" aria-labelledby="onboarding-welcome-title">
+      <div class="welcome-dial" aria-hidden="true">
+        <app-cycle-dial [mini]="true" />
+        <svg class="mark-filter" aria-hidden="true"><filter id="onboarding-mark-filter" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 2.5 0 0 -.41" result="mask"/><feComposite in="SourceGraphic" in2="mask" operator="in"/></filter></svg>
+        <img ngSrc="/icons/contour-512.png" width="512" height="512" alt="" priority />
+      </div>
+      <h1 id="onboarding-welcome-title" tabindex="-1">{{ 'OnboardingWelcome' | translate }}</h1>
+      <p>{{ 'Onboarding.WelcomeDescription' | translate }}</p>
+      <button class="start" type="button" (click)="show('setup', 'onboarding-setup-title')">{{ 'Onboarding.Start' | translate }}</button>
+      <div class="other-ways">
+        <a routerLink="/account">{{ 'Account.SignIn' | translate }}</a>
+        <button id="open-recovery" class="link" type="button" (click)="show('recovery', 'recovery-title')">{{ 'Onboarding.Recover' | translate }}</button>
+      </div>
+    </main>
+  }
+  <div [hidden]="step() !== 'setup'"><app-onboarding (back)="show('welcome', 'onboarding-welcome-title')" (continued)="openHistory($event)" /></div>
+  <div [hidden]="step() !== 'history'">
+    <app-period-range-picker [busy]="busy() || committed()" (back)="show('setup', 'onboarding-setup-title')" (confirmed)="complete($event)" />
+    @if (saveError(); as problem) {
+      <p class="error" role="alert">{{ ('PeriodHistory.SaveErrors.' + problem) | translate }}</p>
+      @if (problem === 'prediction') { <button type="button" class="retry" [disabled]="busy()" (click)="complete([])">{{ 'PeriodHistory.RetryPrediction' | translate }}</button> }
+    }
+  </div>
+  @if (step() === 'recovery') {
+    <div class="recovery-wrapper">
+      <button class="link" type="button" (click)="show('welcome', 'open-recovery')">← {{ 'Onboarding.Back' | translate }}</button>
+      <app-recovery-panel (recovered)="recovered()" />
+    </div>
+  }
   <app-bootstrap-panel />
-  <app-recovery-panel />
 </div>

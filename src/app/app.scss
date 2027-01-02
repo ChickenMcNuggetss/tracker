@@ -104,3 +104,19 @@
     .theme-button { position: absolute; z-index: 2; display: grid; place-items: center; top: 0; right: -.5rem; }
   }
 }
+
+.app-shell:has(.onboarding-content) {
+  .app-header {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 2;
+    display: block;
+    margin: 0;
+    border: 0;
+  }
+  .app-brand, app-navigation { display: none; }
+}
+@media (max-width: 768px) {
+  .app-shell:has(.onboarding-content) { padding-bottom: 1.25rem; }
+}

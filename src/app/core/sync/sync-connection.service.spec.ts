@@ -11,6 +11,7 @@ import {
   type SyncSnapshot,
 } from './sync-protocol';
 import { SyncStorageService } from './sync-storage.service';
+import { CycleTimeline } from '../services/cycle-timeline.service';
 
 type Handler = (...args: unknown[]) => void;
 
@@ -52,6 +53,8 @@ describe('SyncConnectionService', () => {
     tombstones: [],
   };
 
+  const refreshAfterSync = vi.fn().mockResolvedValue(undefined);
+
   let storage: {
     deviceId: ReturnType<typeof vi.fn>;
     datasetVersion: ReturnType<typeof vi.fn>;
@@ -67,6 +70,7 @@ describe('SyncConnectionService', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    refreshAfterSync.mockClear();
     storage = {
       deviceId: vi.fn().mockReturnValue('device-z'),
       datasetVersion: vi.fn().mockReturnValue(1),
@@ -84,6 +88,7 @@ describe('SyncConnectionService', () => {
     TestBed.configureTestingModule({
       providers: [
         SyncConnectionService,
+        { provide: CycleTimeline, useValue: { refreshAfterSync } },
         { provide: SyncStorageService, useValue: storage },
       ],
     });
@@ -119,6 +124,31 @@ describe('SyncConnectionService', () => {
     finishWrite({ applied: 0, conflicts: 0 });
     await disconnected;
     expect(finished).toBe(true);
+  });
+
+  it('refreshes forecasts after a received snapshot changes period history', async () => {
+    const service = TestBed.inject(SyncConnectionService);
+    const connection = createConnection();
+    storage.applySnapshot.mockResolvedValue({ applied: 1, conflicts: 0 });
+    service.attach(connection as unknown as DataConnection, 'device-a');
+    connection.emit('open');
+    connection.emit('data', createHandshakeMessage({
+      deviceId: 'device-a', peerId: 'device-z', datasetVersion: 1,
+      supportedKinds: ['periodDay'], sessionId: 'remote-session',
+    }));
+    await flushAsyncWork();
+    const dateKey = '2026-10-01';
+    const stamp = '2026-10-01T00:00:00.000Z';
+    connection.emit('data', createSnapshotMessage({
+      deviceId: 'device-a', peerId: 'device-z', sessionId: 'remote-session', snapshotId: 'remote-snapshot',
+      snapshot: { ...emptySnapshot, deviceId: 'device-a', entities: [{
+        kind: 'periodDay', entityId: dateKey, payload: { dateKey, year: 2026, month: 9, createdAt: stamp, updatedAt: stamp },
+        deviceId: 'device-a', entityVersion: 1, datasetVersion: 1, updatedAt: stamp, deletedAt: null,
+      }] },
+    }));
+    await flushAsyncWork();
+    expect(storage.applySnapshot).toHaveBeenCalledOnce();
+    expect(refreshAfterSync).toHaveBeenCalledOnce();
   });
 
   it('moves from open through handshake to acknowledged sync completion', async () => {
