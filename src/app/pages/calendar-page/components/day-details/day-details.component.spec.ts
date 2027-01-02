@@ -7,6 +7,8 @@ class MockTranslateLoader implements TranslateLoader {
   getTranslation(lang: string) {
     const translationsByLang = {
       en: {
+        Rhythm: { Empty: 'No data', Add: 'Add entry' },
+        LogOverlayEditTitle: 'Edit entry',
         Medium: 'Medium',
         Cramps: 'Cramps',
         Headache: 'Headache',
@@ -26,6 +28,8 @@ class MockTranslateLoader implements TranslateLoader {
         NoMoodLogged: 'No mood logged',
       },
       ru: {
+        Rhythm: { Empty: 'Нет данных', Add: 'Добавить запись' },
+        LogOverlayEditTitle: 'Изменить запись',
         Medium: 'Средний',
         Cramps: 'Спазмы',
         Headache: 'Головная боль',
@@ -64,6 +68,21 @@ describe('DayDetailsComponent', () => {
     });
   });
 
+  it('keeps an empty day compact and offers entry creation in both languages', () => {
+    const fixture = TestBed.createComponent(DayDetailsComponent);
+    fixture.componentRef.setInput('dateKey', '2026-06-04');
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(root.querySelector('app-cycle-dial, dl')).toBeNull();
+    expect(root.querySelectorAll('p')).toHaveLength(1);
+    expect(root.querySelector('header p')?.textContent).toContain('No data');
+    expect(root.querySelector('.day-details-edit')?.textContent).toContain('Add entry');
+    TestBed.inject(TranslateService).use('ru');
+    fixture.detectChanges();
+    expect(root.querySelector('header p')?.textContent).toContain('Нет данных');
+    expect(root.querySelector('.day-details-edit')?.textContent).toContain('Добавить запись');
+  });
+
   it('renders log data and emits edit requests', () => {
     const fixture = TestBed.createComponent(DayDetailsComponent);
     const translate = TestBed.inject(TranslateService);
@@ -91,6 +110,8 @@ describe('DayDetailsComponent', () => {
 
     expect(compiled.textContent).toContain('Thursday, June 4');
     expect(compiled.textContent).toContain('Medium');
+    expect(compiled.textContent).toContain('Felt better after rest.');
+    expect(compiled.querySelector('.day-details-edit')?.textContent).toContain('Edit entry');
     expect(compiled.textContent).toContain('Cramps');
     expect(compiled.textContent).toContain('Headache');
     expect(compiled.textContent).toContain('Calm & focused');

@@ -41,8 +41,14 @@ export class Calendar {
   readonly ovulationForecast = computed(() => {
     const window = this.timeline.ovulation();
     if (!window) return null;
-    const formatter = new Intl.DateTimeFormat(this.lang(), { day: 'numeric', month: 'long', year: 'numeric' });
-    return formatter.formatRange(fromDateKey(window.start), fromDateKey(window.end));
+    const start = fromDateKey(window.start);
+    const end = fromDateKey(window.end);
+    const month = this.displayedMonth();
+    const format = (year?: 'numeric') => new Intl.DateTimeFormat(this.lang(), {
+      day: 'numeric', month: 'long', year,
+    }).formatRange(start, end);
+    const full = format('numeric');
+    return { full, short: isSameMonth(start, month) && isSameMonth(end, month) ? format() : full };
   });
   readonly displayedMonth = computed(() => startOfMonth(this.selection.date()));
   readonly selectedEntry = computed(() => this.logs.entryForDate(this.selectedDateKey()));

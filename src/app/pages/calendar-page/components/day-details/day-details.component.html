@@ -1,10 +1,7 @@
 <section class="day-details-card">
   <header>
-    <app-cycle-dial [mini]="true" [position]="position()" aria-hidden="true"/>
-    <div>
-      <h2>{{ date() }}</h2>
-      <p>{{ (position() ? 'Rhythm.DayNumber' : 'Rhythm.Empty') | translate:{ day: position()?.day } }}</p>
-    </div>
+    <h2>{{ date() }}</h2>
+    <p>{{ (position() ? 'Rhythm.DayNumber' : 'Rhythm.Empty') | translate:{ day: position()?.day } }}</p>
   </header>
   @if (isPeriod()) { <span class="detail-pill">{{ 'Rhythm.Marked' | translate }}</span> }
   @if (predicted()) { <span class="detail-pill">{{ 'DayDetailsExpectedPeriodDay' | translate }}</span> }
@@ -24,8 +21,19 @@
       @if (log.vaginalDischarge) { <div><dt>{{ 'VaginalDischarge' | translate }}</dt><dd>{{ 'Rhythm.Yes' | translate }}</dd></div> }
       @if (log.notes) { <div><dt>{{ 'DayDetailsNotes' | translate }}</dt><dd>{{ log.notes }}</dd></div> }
     </dl>
-  } @else { <p>{{ 'DayDetailsNoLog' | translate }}</p> }
-  <button type="button" class="day-details-edit primary" (click)="editRequested.emit()">
-    {{ (entry() ? 'LogOverlayEditTitle' : 'Rhythm.Add') | translate }}
-  </button>
+  }
+  <div class="actions">
+    <button type="button" class="day-details-edit primary" (click)="editRequested.emit()">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        @if (entry()) {
+          <path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1Z M14 6l4 4"/>
+        } @else {
+          <path d="M5 12h14M12 5v14"/>
+        }
+      </svg>
+      {{ (entry() ? 'LogOverlayEditTitle' : 'Rhythm.Add') | translate }}
+    </button>
+    <ng-content select="app-period-action"/>
+  </div>
 </section>

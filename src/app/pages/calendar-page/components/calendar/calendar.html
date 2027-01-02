@@ -31,17 +31,21 @@
     <div class="legend">
       <span class="marked">{{ 'Rhythm.Period' | translate }}</span>
       <span class="predicted">{{ 'Forecast' | translate }}</span>
-      <span class="ovulation">{{ 'Rhythm.Window' | translate }}</span>
       <span class="entry">{{ 'Rhythm.Entry' | translate }}</span>
     </div>
     @if (ovulationForecast(); as dates) {
-      <p class="ovulation-forecast">{{ 'Rhythm.OvulationForecast' | translate:{ dates } }}</p>
+      <p class="ovulation-forecast">
+        {{ 'Rhythm.OvulationForecast' | translate }}
+        <strong aria-hidden="true">{{ dates.short }}</strong>
+        <span class="full-range">{{ dates.full }}</span>
+      </p>
     }
   </section>
   <section class="calendar-details" [attr.aria-label]="'DayDetailsTitle' | translate">
     <app-day-details [dateKey]="selectedDateKey()" [position]="timeline.current()" [entry]="selectedEntry()"
       [isPeriod]="timeline.marked()" [predicted]="selectedPrediction()" [isOvulation]="selectedOvulation()"
-      (editRequested)="editRequested.emit()"/>
-    <app-period-action [quiet]="true"/>
+      (editRequested)="editRequested.emit()">
+      <app-period-action [quiet]="true"/>
+    </app-day-details>
   </section>
 </main>

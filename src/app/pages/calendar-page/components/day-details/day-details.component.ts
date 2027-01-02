@@ -3,12 +3,11 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { CycleLogRecord, FlowIntensity, MoodKey } from '../../../../core/db/tracker-db';
 import type { CyclePosition } from '../../../../core/services/cycle-timeline.service';
 import { fromDateKey } from '../../../../shared/utils/fromDateKey';
-import { CycleDial } from '../../../../shared/components/cycle-dial/cycle-dial';
 import { dateLabel } from '../../../../shared/components/date-heading';
 
 @Component({
   selector: 'app-day-details',
-  imports: [TranslatePipe, CycleDial],
+  imports: [TranslatePipe],
   templateUrl: './day-details.component.html',
   styleUrl: './day-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

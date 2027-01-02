@@ -60,7 +60,10 @@ describe('Calendar', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector('.day-details-card')).not.toBeNull();
+    expect(compiled.querySelectorAll('.day-details-card .actions button')).toHaveLength(2);
+    expect(compiled.querySelector('.actions app-period-action button.quiet')).not.toBeNull();
+    expect(compiled.querySelectorAll('.legend span')).toHaveLength(3);
+    expect(compiled.querySelector('.ovulation-forecast')).toBeNull();
     expect(compiled.textContent).toContain('Thursday, June 4');
     expect(compiled.textContent).toContain('Medium');
 

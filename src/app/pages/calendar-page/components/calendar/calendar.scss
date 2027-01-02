@@ -1,6 +1,8 @@
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .calendar-layout > section { container-type: inline-size; }
-.months, .grid { display: grid; gap: .3rem; text-align: center; border-bottom: 1px solid var(--color-border-divider); }
+app-period-action { flex: 1 1 var(--action-basis); }
+.months, .grid { display: grid; gap: .3rem; text-align: center; }
+.months, .calendar-layout > section:first-child { border-bottom: 1px solid var(--color-border-divider); }
 .months { grid-template-columns: clamp(32px, 10%, 44px) repeat(3, minmax(0, 1fr)) clamp(32px, 10%, 44px); padding: .5rem 0 .75rem; }
 .months button { min-height: 44px; border-radius: 2rem; }
 .months .month {
@@ -30,25 +32,27 @@
   &[aria-pressed=true] { border-radius: .7rem; background: var(--color-button-primary-start); color: var(--color-button-text); }
   &:focus-visible { outline: 3px solid var(--color-accent-strong); outline-offset: 1px; }
 }
-.ovulation-forecast {
-  margin: .75rem 0 0;
-  padding: .65rem .85rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-ovulation-soft);
-  color: var(--color-ovulation-label);
-  font-size: .875rem;
-  font-weight: 650;
+.legend, .ovulation-forecast {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  color: var(--color-text-secondary); font-size: .8125rem; font-weight: 600;
 }
 .legend {
-  display: flex; flex-wrap: wrap; gap: .6rem .8rem; justify-content: center;
-  font-size: .75rem; font-weight: 600; color: var(--color-text-secondary); padding: 1rem 0;
-  border-bottom: 1px solid var(--color-border-divider);
-  span { display: flex; align-items: center; gap: .32rem; }
+  gap: .5rem 1.2rem; padding: .4rem 0 1rem;
+  span { display: flex; align-items: center; gap: .35rem; }
   span::before { content: ''; width: .68rem; height: .68rem; border-radius: 50%; }
   .marked::before { background: var(--color-surface-selected); border: 1px solid var(--color-accent-strong); }
   .predicted::before { border: 1px dashed var(--color-accent-strong); }
-  .ovulation::before, .entry::before { background: currentColor; width: .35rem; height: .35rem; }
-  .ovulation::before { transform: rotate(45deg); border-radius: 0; }
+  .entry::before { background: currentColor; width: .35rem; height: .35rem; }
+}
+.ovulation-forecast {
+  gap: .25rem .5rem; margin: -.4rem 0 1rem; text-align: center;
+  strong { color: var(--color-accent-strong); }
+  &::before { content: ''; background: var(--color-accent-strong); width: .4rem; height: .4rem; transform: rotate(45deg); }
+}
+.full-range { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@container (max-width: 20rem) {
+  .legend { column-gap: .7rem; }
+  .legend, .ovulation-forecast { font-size: .75rem; }
 }
 @container (max-width: 16rem) {
   .grid { column-gap: .04rem; }

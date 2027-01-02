@@ -211,7 +211,7 @@ describe('Calendar', () => {
     TestBed.configureTestingModule({ providers: [provideTranslateService({ lang: 'en', fallbackLang: 'en' })] });
     TestBed.inject(TranslateService).setTranslation('en', {
       DayDetailsOvulationDay: 'Ovulation Day',
-      Rhythm: { OvulationForecast: 'Estimated ovulation window · {{dates}}' },
+      Rhythm: { OvulationForecast: 'Estimated ovulation' },
     });
     cyclePredictions.set({ id: 'default', periodStarts: forecastStarts, updatedAt: '2026-11-01T00:00:00.000Z',
       nextPeriod: { likely: null, window: null, confidence: 0, notes: [] },
@@ -225,7 +225,18 @@ describe('Calendar', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelectorAll('.day-cell.ovulation')).toHaveLength(3);
     expect(root.querySelector('.calendar-details .detail-pill.ovulation')?.textContent).toContain('Ovulation Day');
-    expect(root.querySelector('.ovulation-forecast')?.textContent).toMatch(/Estimated ovulation window · November 2.*4, 2026/);
+    const forecast = root.querySelector('.ovulation-forecast')!;
+    expect(forecast.querySelector('strong')?.textContent).toMatch(/^November 2.*4$/);
+    expect(forecast.querySelector('.full-range')?.textContent).toMatch(/November 2.*4, 2026/);
+    const cached = cyclePredictions()!;
+    for (const [start, end, expected] of [
+      ['2026-11-30', '2026-12-02', /November 30.*December 2, 2026/],
+      ['2026-12-31', '2027-01-02', /December 31, 2026.*January 2, 2027/],
+    ] as const) {
+      cyclePredictions.set({ ...cached, ovulation: { ...cached.ovulation, window: { start, end } } });
+      fixture.detectChanges();
+      expect(forecast.querySelector('strong')?.textContent).toMatch(expected);
+    }
     const outdated = cyclePredictions();
     cyclePredictions.set(outdated && { ...outdated, periodStarts: ['2026-08-12', ...forecastStarts.slice(1)] });
     fixture.detectChanges();

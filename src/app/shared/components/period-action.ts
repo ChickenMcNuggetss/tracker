@@ -10,7 +10,7 @@ import { DaySelection } from '../../core/services/day-selection.service';
   template: `
     <button type="button" class="primary" [class.quiet]="quiet()" [disabled]="timeline.saving() || !timeline.ready()"
       (click)="selection.future() ? selection.goToday() : timeline.toggle()">
-      @if (!quiet() && !selection.future()) {
+      @if (!selection.future()) {
         <svg aria-hidden="true" width="18" height="20" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M10 2Q3 11 3 15a7 7 0 0 0 14 0Q17 11 10 2Z"/>
         </svg>
@@ -34,8 +34,13 @@ import { DaySelection } from '../../core/services/day-selection.service';
       </p>
     }`,
   styles: `
-    :host { display: block; }
-    button.quiet { color: var(--color-accent-strong); background: transparent; }
+    :host { display: block; min-width: 0; overflow-wrap: anywhere; }
+    button.quiet {
+      color: var(--color-accent-strong); background: transparent;
+      border: 1px solid color-mix(in srgb, currentColor 75%, transparent);
+      font-size: var(--action-size); gap: .35rem; padding: .5rem .35rem; min-height: 2.875rem;
+    }
+    .quiet svg { display: var(--action-icon, block); flex: none; }
     p button { min-height: 2.75rem; text-decoration: underline; }
   `,
 })
